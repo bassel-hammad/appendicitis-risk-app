@@ -190,9 +190,4 @@ This notebook covers:
 
 This application is a **proof-of-concept screening tool** developed for academic purposes. It is not validated for clinical use and should not replace professional medical judgment or diagnosis.
 
----
 
-## 👤 Author
-
-**Bassel** — Biomedical Engineering, Cairo University  
-Final Year Project — Biomedical Data Analytics, Spring 2026
