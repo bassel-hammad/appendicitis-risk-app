@@ -4,7 +4,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
 from sklearn.impute import SimpleImputer
-from sklearn.preprocessing import OrdinalEncoder, OneHotEncoder
+from sklearn.preprocessing import OrdinalEncoder, OneHotEncoder, StandardScaler
 from xgboost import XGBClassifier
 
 # ── Columns we never use ─────────────────────────────────────────────
@@ -92,22 +92,47 @@ def load_and_split():
     return X_train, X_test, y_train, y_test
 
 
-def build_pipeline():
-    """Imputation + encoding + XGBoost in one object."""
-    numeric = SimpleImputer(strategy='median')
+def default_model():
+    """The production XGBoost model."""
+    return XGBClassifier(
+        n_estimators=200,
+        max_depth=5,
+        learning_rate=0.05,
+        subsample=0.8,
+        colsample_bytree=0.8,
+        eval_metric='logloss',
+        random_state=42,
+    )
 
-    ordinal = Pipeline([
-        ('impute', SimpleImputer(strategy='most_frequent')),
-        ('encode', OrdinalEncoder(
-            categories=[ORDINAL_CATEGORIES[c] for c in ORDINAL_COLS],
-            handle_unknown='use_encoded_value', unknown_value=np.nan,
-        )),
-    ])
 
-    nominal = Pipeline([
-        ('impute', SimpleImputer(strategy='most_frequent')),
-        ('encode', OneHotEncoder(handle_unknown='ignore', sparse_output=False)),
-    ])
+def build_pipeline(model=None, impute=True, scale=False):
+    """
+    Imputation + encoding + model in one object.
+
+    model  : any sklearn-style classifier (default: the production XGBoost)
+    impute : True  -> fill missing values (median / most frequent)
+             False -> leave NaN in place, for models that handle it natively
+    scale  : True  -> add a StandardScaler before the model (e.g. logistic regression)
+
+    The defaults build the production pipeline used by train.py.
+    """
+    encode_ordinal = OrdinalEncoder(
+        categories=[ORDINAL_CATEGORIES[c] for c in ORDINAL_COLS],
+        handle_unknown='use_encoded_value', unknown_value=np.nan,
+    )
+    # Without imputation, a missing Stool/Perfusion becomes its own one-hot column
+    encode_nominal = OneHotEncoder(handle_unknown='ignore', sparse_output=False)
+
+    if impute:
+        numeric = SimpleImputer(strategy='median')
+        ordinal = Pipeline([('impute', SimpleImputer(strategy='most_frequent')),
+                            ('encode', encode_ordinal)])
+        nominal = Pipeline([('impute', SimpleImputer(strategy='most_frequent')),
+                            ('encode', encode_nominal)])
+    else:
+        numeric = 'passthrough'   # NaN stays NaN
+        ordinal = encode_ordinal  # NaN is encoded as NaN
+        nominal = encode_nominal
 
     preprocess = ColumnTransformer(
         [
@@ -118,17 +143,11 @@ def build_pipeline():
         verbose_feature_names_out=False,  # keep names like "CRP", not "num__CRP"
     )
 
-    model = XGBClassifier(
-        n_estimators=200,
-        max_depth=5,
-        learning_rate=0.05,
-        subsample=0.8,
-        colsample_bytree=0.8,
-        eval_metric='logloss',
-        random_state=42,
-    )
-
-    return Pipeline([('preprocess', preprocess), ('model', model)])
+    steps = [('preprocess', preprocess)]
+    if scale:
+        steps.append(('scale', StandardScaler()))
+    steps.append(('model', model if model is not None else default_model()))
+    return Pipeline(steps)
 
 
 if __name__ == "__main__":
