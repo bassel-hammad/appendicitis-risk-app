@@ -29,6 +29,18 @@ Appendicitis is one of the most common causes of acute abdominal pain in childre
 
 ## 🗂️ Project Structure
 
+Repository root (run all commands from here):
+```
+appendicitis-risk-app/
+├── .streamlit/
+│   └── config.toml               # App theme (Medical blue & white)
+├── requirements.txt              # Pinned runtime dependencies (used by Streamlit Cloud)
+├── requirements-dev.txt          # + training and notebook dependencies
+├── README.md
+└── appendicitis-risk-app/        # project code, shown below
+```
+
+Project code (`appendicitis-risk-app/appendicitis-risk-app/`):
 ```
 appendicitis-risk-app/
 │
@@ -61,12 +73,6 @@ appendicitis-risk-app/
 │   ├── cv_folds.csv              # Per-fold scores
 │   ├── ablation_summary.csv      # Mean ± std per feature set
 │   └── ablation_folds.csv        # Per-fold ablation scores
-│
-├── .streamlit/
-│   └── config.toml               # App theme (Medical blue & white)
-│
-├── requirements.txt
-└── README.md
 ```
 
 ---
@@ -124,15 +130,15 @@ Evaluated on a single held-out test set of 156 patients.
 ## 🚀 How to Run
 
 ### Prerequisites
-- Python 3.9+
+- Python 3.11+ (3.13 recommended — the version used for development and deployment)
 - Git (optional)
 
 ### Step 1 — Clone or download the project
 ```bash
 git clone https://github.com/bassel-hammad/appendicitis-risk-app.git
-cd appendicitis-risk-app/appendicitis-risk-app
+cd appendicitis-risk-app
 ```
-> The project lives in the inner `appendicitis-risk-app/` folder (the one containing `app/` and `model/`). Run all following steps from there — the code loads `model/*.pkl` with relative paths.
+> Run all following steps from this **repository root** — the same folder Streamlit Community Cloud runs from, and where the app theme (`.streamlit/config.toml`) is picked up. File paths in the code are relative to the code itself, so the app also works from other folders, just without the theme.
 
 ### Step 2 — Create and activate a virtual environment
 ```bash
@@ -147,13 +153,18 @@ source .venv/bin/activate
 
 ### Step 3 — Install dependencies
 ```bash
+# App + training + notebooks
+pip install -r requirements-dev.txt
+
+# or: app only (what Streamlit Cloud installs)
 pip install -r requirements.txt
 ```
+> `requirements.txt` uses `xgboost-cpu` — the same library and `import xgboost`, without the bundled GPU code (5.6 MB instead of 132 MB). Don't install it on top of an environment that already has `xgboost`: run `pip uninstall xgboost` first, since both packages write to the same `xgboost` folder.
 
 ### Step 4 — Train the model
-> Skip this step if `model/appendicitis_pipeline.pkl` already exists.
+> Skip this step if `appendicitis-risk-app/model/appendicitis_pipeline.pkl` already exists (it is committed).
 ```bash
-python model/train.py
+python appendicitis-risk-app/model/train.py
 ```
 
 Expected output (abridged):
@@ -168,10 +179,30 @@ Pipeline saved to model/appendicitis_pipeline.pkl
 
 ### Step 5 — Run the app
 ```bash
-streamlit run app/main.py
+streamlit run appendicitis-risk-app/app/main.py
 ```
 
 Open your browser at **http://localhost:8501**
+
+---
+
+## ☁️ Deploy to Streamlit Community Cloud
+
+The repository is set up so Community Cloud finds everything: `requirements.txt` and `.streamlit/config.toml` sit at the repository root, and the app loads its model files relative to the code. No secrets are needed, and the trained pipeline is committed, so nothing is trained on the server.
+
+1. Go to **[share.streamlit.io](https://share.streamlit.io)** and sign in with GitHub.
+2. Click **Create app** → **"Yup, I have an app"** and fill in:
+
+| Field | Value |
+|---|---|
+| Repository | `bassel-hammad/appendicitis-risk-app` |
+| Branch | `main` |
+| Main file path | `appendicitis-risk-app/app/main.py` |
+| App URL | optional custom subdomain |
+| Advanced settings → Python version | **3.13** (Cloud's default is 3.12) |
+| Advanced settings → Secrets | leave empty |
+
+3. Click **Deploy**. The first build installs the dependencies and takes a few minutes; later pushes to `main` redeploy automatically.
 
 ---
 
@@ -190,7 +221,7 @@ Open your browser at **http://localhost:8501**
 4. Upload the filled CSV and click **Run Batch Prediction**
 5. Download the results CSV
 
-To try it right away, upload `data/sample_patients.csv` (10 synthetic patients covering Low → Critical).
+To try it right away, upload `appendicitis-risk-app/data/sample_patients.csv` (10 synthetic patients covering Low → Critical).
 
 ---
 
@@ -247,6 +278,14 @@ Part 2 of the same notebook trains the production setup (XGBoost + imputation) o
 - **Takeaway:** the model is a decision-support layer *on top of* ultrasound, not a replacement. For a patient without ultrasound, the production model imputes "typical" ultrasound findings, which look like appendicitis — a dedicated no-ultrasound model (set 3) would be the honest choice there.
 
 Results are saved in `results/ablation_summary.csv` and `results/ablation_folds.csv`. To re-run everything, open the notebook with the `.venv` kernel and **Run All** (~1–2 minutes, fixed seeds).
+
+---
+
+## 🧭 Next Steps
+
+- **Calibration and threshold selection.** The app shows a probability and maps it to Low / Moderate / High / Critical with hand-picked cut-offs (0.30 / 0.60 / 0.85). Next: use out-of-fold predictions from the same 5 folds to draw a reliability diagram and compute the Brier score, then choose cut-offs from clinical targets — e.g. ≥ 99% recall above "Low" (a rule-out band) and ≥ 95% recall for "High or above" — and report the resulting recall and precision at each cut-off, with one final check on the untouched test set.
+- **Lab-only model.** The ablation shows the full model relies on ultrasound; where imaging isn't available, the production model fills in "typical" ultrasound findings, which look like appendicitis. A dedicated reduced-input model (labs only, or everything except ultrasound) would give an honest estimate in that setting — at a known cost (0.74 and 0.79 AUC in cross-validation), so it would suit triage ("who needs imaging?") rather than diagnosis.
+- **External validation.** All data comes from a single children's hospital in Regensburg, Germany. Before any clinical use, the model should be tested on patients from another hospital and a later time period, where referral patterns, ultrasound practice and how missing values are recorded may differ.
 
 ---
 
