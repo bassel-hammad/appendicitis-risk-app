@@ -1,0 +1,12 @@
+# Runtime dependencies for the Streamlit app (used by Streamlit Community Cloud).
+# scikit-learn and xgboost must match the versions that saved
+# appendicitis-risk-app/model/appendicitis_pipeline.pkl.
+streamlit==1.57.0
+pandas==3.0.2
+numpy==2.4.4
+scikit-learn==1.8.0
+xgboost-cpu==3.2.0   # same library as "xgboost", without the bundled GPU code (5.6 MB vs 132 MB)
+shap==0.51.0
+joblib==1.5.3
+plotly==6.7.0
+matplotlib==3.10.9
