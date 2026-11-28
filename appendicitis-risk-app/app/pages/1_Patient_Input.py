@@ -34,7 +34,7 @@ with st.form("patient_form"):
         coughing_pain  = st.selectbox("Coughing Pain", ["yes", "no"])
         loss_appetite  = st.selectbox("Loss of Appetite", ["yes", "no"])
     with col8:
-        peritonitis    = st.selectbox("Peritonitis", ["yes", "no"])
+        peritonitis    = st.selectbox("Peritonitis", ["no", "local", "generalized"])
         rebound        = st.selectbox("Ipsilateral Rebound Tenderness", ["yes", "no"])
         psoas          = st.selectbox("Psoas Sign", ["yes", "no"])
 
@@ -64,64 +64,51 @@ with st.form("patient_form"):
     with col13:
         free_fluids    = st.selectbox("Free Fluids", ["yes", "no"])
         target_sign    = st.selectbox("Target Sign", ["yes", "no"])
-        appendicolith  = st.selectbox("Appendicolith", ["yes", "no"])
+        appendicolith  = st.selectbox("Appendicolith", ["no", "suspected", "yes"])
 
     submitted = st.form_submit_button("🔍 Run Prediction", use_container_width=True)
 
 if submitted:
-    # Map yes/no to 1/0
-    def yn(val): return 1 if val == "yes" else 0
-    def sex_enc(val): return 1 if val == "male" else 0
-
+    # Raw values go straight to the pipeline, which does the encoding.
+    # Features this form does not ask for are simply left out: the
+    # predictor fills them in as NaN, and the pipeline imputes them with
+    # the training median / most frequent value. Those are:
+    #   Contralateral_Rebound_Tenderness, Ketones_in_Urine, RBC_in_Urine,
+    #   WBC_in_Urine, Dysuria, Stool, Appendix_Wall_Layers, Perfusion,
+    #   Surrounding_Tissue_Reaction, Pathological_Lymph_Nodes,
+    #   Bowel_Wall_Thickening, Conglomerate_of_Bowel_Loops, Ileus,
+    #   Coprostasis, Meteorism, Enteritis
     input_dict = {
         "Age"                             : age,
         "BMI"                             : bmi,
-        "Sex"                             : sex_enc(sex),
+        "Sex"                             : sex,
         "Height"                          : height,
         "Weight"                          : weight,
         "Alvarado_Score"                  : alvarado,
         "Paedriatic_Appendicitis_Score"   : paed_score,
-        "Appendix_on_US"                  : yn(appendix_on_us),
+        "Appendix_on_US"                  : appendix_on_us,
         "Appendix_Diameter"               : appendix_diam,
-        "Migratory_Pain"                  : yn(migratory_pain),
-        "Lower_Right_Abd_Pain"            : yn(lower_pain),
-        "Contralateral_Rebound_Tenderness": 0,
-        "Coughing_Pain"                   : yn(coughing_pain),
-        "Nausea"                          : yn(nausea),
-        "Loss_of_Appetite"                : yn(loss_appetite),
+        "Migratory_Pain"                  : migratory_pain,
+        "Lower_Right_Abd_Pain"            : lower_pain,
+        "Coughing_Pain"                   : coughing_pain,
+        "Nausea"                          : nausea,
+        "Loss_of_Appetite"                : loss_appetite,
         "Body_Temperature"                : temp,
         "WBC_Count"                       : wbc,
         "Neutrophil_Percentage"           : neutrophil,
-        "Segmented_Neutrophils"           : 0,
-        "Neutrophilia"                    : 1 if neutrophil > 75 else 0,
+        "Neutrophilia"                    : "yes" if neutrophil > 75 else "no",
         "RBC_Count"                       : rbc,
         "Hemoglobin"                      : hemoglobin,
         "RDW"                             : rdw,
         "Thrombocyte_Count"               : thrombocyte,
-        "Ketones_in_Urine"                : 0,
-        "RBC_in_Urine"                    : 0,
-        "WBC_in_Urine"                    : 0,
         "CRP"                             : crp,
-        "Dysuria"                         : 0,
-        "Stool"                           : 0,
-        "Peritonitis"                     : yn(peritonitis),
-        "Psoas_Sign"                      : yn(psoas),
-        "Ipsilateral_Rebound_Tenderness"  : yn(rebound),
-        "US_Performed"                    : yn(us_performed),
-        "Free_Fluids"                     : yn(free_fluids),
-        "Appendix_Wall_Layers"            : 0,
-        "Target_Sign"                     : yn(target_sign),
-        "Appendicolith"                   : yn(appendicolith),
-        "Perfusion"                       : 0,
-        "Surrounding_Tissue_Reaction"     : 0,
-        "Pathological_Lymph_Nodes"        : 0,
-        "Bowel_Wall_Thickening"           : 0,
-        "Conglomerate_of_Bowel_Loops"     : 0,
-        "Ileus"                           : 0,
-        "Coprostasis"                     : 0,
-        "Meteorism"                       : 0,
-        "Enteritis"                       : 0,
-        "Gynecological_Findings"          : 0,
+        "Peritonitis"                     : peritonitis,
+        "Psoas_Sign"                      : psoas,
+        "Ipsilateral_Rebound_Tenderness"  : rebound,
+        "US_Performed"                    : us_performed,
+        "Free_Fluids"                     : free_fluids,
+        "Target_Sign"                     : target_sign,
+        "Appendicolith"                   : appendicolith,
     }
 
     st.session_state["input_dict"] = input_dict
