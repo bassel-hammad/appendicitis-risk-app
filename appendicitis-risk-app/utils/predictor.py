@@ -1,27 +1,45 @@
 import joblib
 import pandas as pd
-import numpy as np
 
-# ── Load model and feature names once at import time ────────────────
-model         = joblib.load("model/appendicitis_model.pkl")
+# ── Load the fitted pipeline and raw column names once at import time ─
+# The pipeline holds everything learned from the training split:
+# medians/modes for missing values, category encodings, and the XGBoost model.
+pipeline      = joblib.load("model/appendicitis_pipeline.pkl")
 feature_names = joblib.load("model/feature_names.pkl")
+
+# Numeric columns, as the pipeline itself was configured
+NUMERIC_COLS = pipeline.named_steps["preprocess"].transformers_[0][2]
+
+
+def to_frame(input_dict: dict) -> pd.DataFrame:
+    """
+    Turn one patient's raw values into a one-row DataFrame in the
+    training column order. Missing features stay NaN, so the pipeline
+    fills them with the training median / most frequent value.
+    """
+    df = pd.DataFrame([input_dict]).reindex(columns=feature_names)
+
+    for col in feature_names:
+        if col in NUMERIC_COLS:
+            df[col] = pd.to_numeric(df[col], errors="coerce")  # bad text -> NaN
+        else:
+            df[col] = df[col].astype(object)                   # categories as text
+    return df
+
 
 def predict(input_dict: dict) -> dict:
     """
-    Takes a dictionary of feature values from the UI,
+    Takes a dictionary of raw feature values (e.g. "yes", "local", 12.5),
     returns risk level, probability, and raw prediction.
     """
-    # ── 1. Build dataframe in correct column order ───────────────────
-    input_df = pd.DataFrame([input_dict], columns=feature_names)
+    # ── 1. Build dataframe (missing stays NaN — no fillna(0)) ─────────
+    input_df = to_frame(input_dict)
 
-    # ── 2. Fill any missing features with 0 ─────────────────────────
-    input_df = input_df.fillna(0)
+    # ── 2. Run the full pipeline: impute → encode → XGBoost ──────────
+    prob      = pipeline.predict_proba(input_df)[0][1]  # P(appendicitis)
+    predicted = int(prob >= 0.5)
 
-    # ── 3. Run inference ─────────────────────────────────────────────
-    prob      = model.predict_proba(input_df)[0][1]  # P(appendicitis)
-    predicted = model.predict(input_df)[0]
-
-    # ── 4. Map probability to risk level ────────────────────────────
+    # ── 3. Map probability to risk level ────────────────────────────
     if prob < 0.3:
         risk_level = "Low"
         color      = "green"
@@ -41,7 +59,7 @@ def predict(input_dict: dict) -> dict:
 
     return {
         "probability"    : round(float(prob) * 100, 1),
-        "predicted"      : int(predicted),
+        "predicted"      : predicted,
         "risk_level"     : risk_level,
         "color"          : color,
         "recommendation" : recommendation

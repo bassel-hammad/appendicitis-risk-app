@@ -1,31 +1,32 @@
 import shap
-import joblib
 import pandas as pd
 import matplotlib.pyplot as plt
 import matplotlib
 matplotlib.use("Agg")  # Non-interactive backend for Streamlit
 
-# ── Load model once ──────────────────────────────────────────────────
-model         = joblib.load("model/appendicitis_model.pkl")
-feature_names = joblib.load("model/feature_names.pkl")
-explainer     = shap.TreeExplainer(model)
+from utils.predictor import pipeline, to_frame
+
+# ── Split the pipeline: SHAP explains only the XGBoost step ──────────
+preprocess    = pipeline[:-1]                        # impute + encode
+explainer     = shap.TreeExplainer(pipeline[-1])     # XGBoost model
+encoded_names = preprocess.get_feature_names_out()  # 52 columns the model sees
 
 def get_shap_plot(input_dict: dict):
     """
     Takes input dict from UI, returns a matplotlib figure
     showing top 10 features that drove the prediction.
     """
-    # ── 1. Build input dataframe ─────────────────────────────────────
-    input_df = pd.DataFrame([input_dict], columns=feature_names).fillna(0)
+    # ── 1. Raw input → the encoded columns the model actually sees ───
+    encoded = preprocess.transform(to_frame(input_dict))
 
-    # ── 2. Compute SHAP values ───────────────────────────────────────
-    shap_values = explainer.shap_values(input_df)
+    # ── 2. Compute SHAP values (log-odds units) ──────────────────────
+    shap_values = explainer.shap_values(encoded)
 
     # ── 3. Build feature importance dataframe ────────────────────────
     importance_df = pd.DataFrame({
-        "Feature" : feature_names,
+        "Feature" : encoded_names,
         "SHAP"    : shap_values[0]
-    }).reindex()
+    })
 
     # Sort by absolute impact, take top 10
     importance_df["Abs"] = importance_df["SHAP"].abs()
