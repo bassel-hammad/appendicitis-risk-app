@@ -54,11 +54,13 @@ appendicitis-risk-app/
 │
 ├── notebooks/
 │   ├── exploration.ipynb         # Full EDA, training & evaluation walkthrough
-│   └── model_evaluation.ipynb    # Stratified 5-fold CV comparison of 4 models
+│   └── model_evaluation.ipynb    # 5-fold CV: model comparison + feature-group ablation
 │
 ├── results/
 │   ├── cv_summary.csv            # Mean ± std per model
-│   └── cv_folds.csv              # Per-fold scores
+│   ├── cv_folds.csv              # Per-fold scores
+│   ├── ablation_summary.csv      # Mean ± std per feature set
+│   └── ablation_folds.csv        # Per-fold ablation scores
 │
 ├── .streamlit/
 │   └── config.toml               # App theme (Medical blue & white)
@@ -227,7 +229,25 @@ Mean ± std across folds; recall and precision for the appendicitis class at a 0
 
 **Why production stays on XGBoost + imputation:** the native-NaN variant scores higher, but in this dataset *whether a value is missing* is tied to the diagnosis (e.g. `Ipsilateral_Rebound_Tenderness` is never missing for non-appendicitis patients but missing for 35% of appendicitis patients) — a recording artifact that won't hold in the app, where a blank means "not asked". XGBoost beats random forest in all 5 paired folds, and logistic regression in all 5.
 
-Results are saved in `results/cv_summary.csv` (mean/std per model) and `results/cv_folds.csv` (per-fold scores). To re-run, open the notebook with the `.venv` kernel and **Run All** (~1 minute, fixed seeds).
+Results are saved in `results/cv_summary.csv` (mean/std per model) and `results/cv_folds.csv` (per-fold scores).
+
+### Feature-group ablation
+
+Part 2 of the same notebook trains the production setup (XGBoost + imputation) on nested feature sets, each adding one block, scored on the same five folds.
+
+| Feature set | Columns | ROC-AUC | Recall |
+|---|---|---|---|
+| (1) Labs only (blood + urine) | 11 | 0.740 ± 0.052 | 0.759 ± 0.044 |
+| (2) + clinical signs, PAS, demographics | 29 | 0.785 ± 0.050 | 0.792 ± 0.031 |
+| (3) + Alvarado score (= all except ultrasound) | 30 | 0.789 ± 0.057 | 0.786 ± 0.034 |
+| (4) + ultrasound (= all features) | 46 | **0.970 ± 0.014** | **0.927 ± 0.018** |
+
+- **Ultrasound carries most of the signal:** +0.18 AUC, better in all 5 folds. Without it the model misses about 1 in 5 appendicitis cases. Part of this may be incorporation bias (ultrasound likely informed some diagnoses), so treat it as an upper bound.
+- **Alvarado adds nothing** (+0.004 ± 0.010 AUC) once its eight ingredients are already features.
+- **Labs alone are not enough** (0.74 AUC): CRP and white cell count rise with almost any inflammation.
+- **Takeaway:** the model is a decision-support layer *on top of* ultrasound, not a replacement. For a patient without ultrasound, the production model imputes "typical" ultrasound findings, which look like appendicitis — a dedicated no-ultrasound model (set 3) would be the honest choice there.
+
+Results are saved in `results/ablation_summary.csv` and `results/ablation_folds.csv`. To re-run everything, open the notebook with the `.venv` kernel and **Run All** (~1–2 minutes, fixed seeds).
 
 ---
 
