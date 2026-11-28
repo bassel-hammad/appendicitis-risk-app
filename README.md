@@ -129,7 +129,7 @@ Evaluated on a single held-out test set of 156 patients.
 
 ### Step 1 — Clone or download the project
 ```bash
-git clone https://github.com/your-username/appendicitis-risk-app.git
+git clone https://github.com/bassel-hammad/appendicitis-risk-app.git
 cd appendicitis-risk-app
 ```
 
