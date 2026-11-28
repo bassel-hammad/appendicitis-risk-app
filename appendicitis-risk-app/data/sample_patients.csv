@@ -1,0 +1,11 @@
+Age,BMI,Sex,Height,Weight,Alvarado_Score,Paedriatic_Appendicitis_Score,Appendix_on_US,Appendix_Diameter,Migratory_Pain,Lower_Right_Abd_Pain,Contralateral_Rebound_Tenderness,Coughing_Pain,Nausea,Loss_of_Appetite,Body_Temperature,WBC_Count,Neutrophil_Percentage,Segmented_Neutrophils,Neutrophilia,RBC_Count,Hemoglobin,RDW,Thrombocyte_Count,Ketones_in_Urine,RBC_in_Urine,WBC_in_Urine,CRP,Dysuria,Stool,Peritonitis,Psoas_Sign,Ipsilateral_Rebound_Tenderness,US_Performed,Free_Fluids,Appendix_Wall_Layers,Target_Sign,Appendicolith,Perfusion,Surrounding_Tissue_Reaction,Pathological_Lymph_Nodes,Bowel_Wall_Thickening,Conglomerate_of_Bowel_Loops,Ileus,Coprostasis,Meteorism,Enteritis,Gynecological_Findings
+7,15.2,0,122,23,2,2,0,0.0,0,0,0,0,1,0,36.8,6.5,48,0,0,4.6,12.8,12.5,280,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+12,18.9,1,152,44,3,3,0,0.0,0,1,0,0,0,1,37.1,7.8,55,0,0,4.8,13.5,12.9,240,0,0,0,3,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+15,21.4,0,163,57,3,2,0,0.0,0,1,0,0,1,0,37.0,8.2,62,0,0,4.4,12.6,13.1,265,0,0,0,2,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0
+9,16.8,1,135,31,5,5,1,5.5,0,1,0,1,1,0,37.6,10.5,68,0,0,4.7,12.9,13.0,300,0,0,0,12,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+11,17.5,0,145,37,6,5,1,6.5,1,1,0,0,1,1,37.8,12.4,73,0,0,4.5,12.4,12.8,310,0,0,0,20,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0
+13,19.6,1,158,49,7,6,1,7.5,1,1,0,1,1,1,38.0,13.9,78,0,1,4.9,13.8,13.2,270,0,0,0,35,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0
+8,16.1,1,128,26,8,8,1,8.5,1,1,1,1,1,1,38.3,15.6,82,0,1,4.6,12.7,12.6,320,0,0,0,60,0,0,1,1,1,1,1,0,1,0,0,0,0,0,0,0,0,0,0,0
+14,20.2,0,160,52,8,7,1,9.0,1,1,0,1,1,1,38.4,16.2,84,0,1,4.3,12.2,13.4,290,0,0,0,80,0,0,0,1,1,1,1,0,1,1,0,0,0,0,0,0,0,0,0,0
+10,17.0,1,140,33,9,9,1,10.5,1,1,1,1,1,1,38.9,18.5,87,0,1,4.8,13.1,12.7,350,0,0,0,120,0,0,1,1,1,1,1,0,1,1,0,0,0,0,0,0,0,0,0,0
+16,22.1,1,172,65,9,8,1,12.0,1,1,1,1,1,1,39.1,19.8,89,0,1,5.0,14.6,13.0,330,0,0,0,150,0,0,1,1,1,1,1,0,1,1,0,0,0,0,0,0,0,0,0,0
