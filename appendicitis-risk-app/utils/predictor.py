@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import joblib
+import numpy as np
 import pandas as pd
 
 # ── Load the fitted pipeline and raw column names once at import time ─
@@ -29,6 +30,7 @@ def to_frame(input_dict: dict) -> pd.DataFrame:
             df[col] = pd.to_numeric(df[col], errors="coerce")  # bad text -> NaN
         else:
             df[col] = df[col].astype(object)                   # categories as text
+            df[col] = df[col].where(df[col].notna(), np.nan)   # None -> NaN, so the imputer sees it as missing
     return df
 
 
