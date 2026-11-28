@@ -1,11 +1,16 @@
+from pathlib import Path
+
 import joblib
 import pandas as pd
 
 # ── Load the fitted pipeline and raw column names once at import time ─
 # The pipeline holds everything learned from the training split:
 # medians/modes for missing values, category encodings, and the XGBoost model.
-pipeline      = joblib.load("model/appendicitis_pipeline.pkl")
-feature_names = joblib.load("model/feature_names.pkl")
+# Paths are relative to this file, so the app runs from any working directory
+# (Streamlit Community Cloud runs from the repository root).
+MODEL_DIR     = Path(__file__).resolve().parent.parent / "model"
+pipeline      = joblib.load(MODEL_DIR / "appendicitis_pipeline.pkl")
+feature_names = joblib.load(MODEL_DIR / "feature_names.pkl")
 
 # Numeric columns, as the pipeline itself was configured
 NUMERIC_COLS = pipeline.named_steps["preprocess"].transformers_[0][2]

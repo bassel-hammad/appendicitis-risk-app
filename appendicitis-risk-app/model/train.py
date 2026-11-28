@@ -24,9 +24,10 @@ def train():
     print(f"ROC-AUC Score: {roc_auc_score(y_test, y_proba):.4f}")
 
     # ── 4. Save pipeline + raw input column names ────────────────────
-    os.makedirs("model", exist_ok=True)
-    joblib.dump(pipeline, "model/appendicitis_pipeline.pkl")
-    joblib.dump(FEATURE_COLS, "model/feature_names.pkl")
+    # Save next to this file, whatever the working directory is
+    model_dir = os.path.dirname(os.path.abspath(__file__))
+    joblib.dump(pipeline, os.path.join(model_dir, "appendicitis_pipeline.pkl"))
+    joblib.dump(FEATURE_COLS, os.path.join(model_dir, "feature_names.pkl"))
     print("\nPipeline saved to model/appendicitis_pipeline.pkl")
 
 

@@ -4,7 +4,7 @@ import sys
 import os
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
-from utils.predictor import predict
+from utils.predictor import predict, feature_names
 
 st.set_page_config(page_title="Batch Analysis", page_icon="📁", layout="wide")
 
@@ -41,8 +41,6 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # ── Template download ────────────────────────────────────────────────
-import joblib
-feature_names = joblib.load("model/feature_names.pkl")
 template_df   = pd.DataFrame(columns=feature_names)
 
 st.download_button(
