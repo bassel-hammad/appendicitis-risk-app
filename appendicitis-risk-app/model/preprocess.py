@@ -105,19 +105,30 @@ def default_model():
     )
 
 
-def build_pipeline(model=None, impute=True, scale=False):
+def build_pipeline(model=None, impute=True, scale=False, columns=None):
     """
     Imputation + encoding + model in one object.
 
-    model  : any sklearn-style classifier (default: the production XGBoost)
-    impute : True  -> fill missing values (median / most frequent)
-             False -> leave NaN in place, for models that handle it natively
-    scale  : True  -> add a StandardScaler before the model (e.g. logistic regression)
+    model   : any sklearn-style classifier (default: the production XGBoost)
+    impute  : True  -> fill missing values (median / most frequent)
+              False -> leave NaN in place, for models that handle it natively
+    scale   : True  -> add a StandardScaler before the model (e.g. logistic regression)
+    columns : list of raw columns to use (default: all FEATURE_COLS).
+              Other columns in the input are ignored, so the full X can still be passed.
 
     The defaults build the production pipeline used by train.py.
     """
+    use = set(FEATURE_COLS if columns is None else columns)
+    unknown = use - set(FEATURE_COLS)
+    if unknown:
+        raise ValueError(f"Unknown columns: {sorted(unknown)}")
+
+    numeric_cols = [c for c in NUMERIC_COLS if c in use]
+    ordinal_cols = [c for c in ORDINAL_COLS if c in use]
+    nominal_cols = [c for c in NOMINAL_COLS if c in use]
+
     encode_ordinal = OrdinalEncoder(
-        categories=[ORDINAL_CATEGORIES[c] for c in ORDINAL_COLS],
+        categories=[ORDINAL_CATEGORIES[c] for c in ordinal_cols],
         handle_unknown='use_encoded_value', unknown_value=np.nan,
     )
     # Without imputation, a missing Stool/Perfusion becomes its own one-hot column
@@ -134,12 +145,13 @@ def build_pipeline(model=None, impute=True, scale=False):
         ordinal = encode_ordinal  # NaN is encoded as NaN
         nominal = encode_nominal
 
+    groups = [
+        ('num', numeric, numeric_cols),
+        ('ord', ordinal, ordinal_cols),
+        ('nom', nominal, nominal_cols),
+    ]
     preprocess = ColumnTransformer(
-        [
-            ('num', numeric, NUMERIC_COLS),
-            ('ord', ordinal, ORDINAL_COLS),
-            ('nom', nominal, NOMINAL_COLS),
-        ],
+        [g for g in groups if g[2]],      # skip groups with no selected columns
         verbose_feature_names_out=False,  # keep names like "CRP", not "num__CRP"
     )
 
