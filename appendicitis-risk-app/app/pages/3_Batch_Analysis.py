@@ -5,6 +5,7 @@ import os
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 from utils.predictor import predict, feature_names
+from utils.dashboard import render_patient_dashboard
 
 st.set_page_config(page_title="Batch Analysis", page_icon="📁", layout="wide")
 
@@ -55,6 +56,13 @@ st.divider()
 # ── File upload ──────────────────────────────────────────────────────
 uploaded_file = st.file_uploader("Upload Patient CSV", type=["csv"])
 
+# Results are kept in session_state: every widget interaction (e.g. picking a
+# patient below) re-runs this script, and on that re-run the button counts as
+# "not clicked". Without session_state the results would disappear.
+# They are tied to the uploaded file, so a new file clears old results.
+if uploaded_file is None or st.session_state.get("batch", {}).get("file_id") != uploaded_file.file_id:
+    st.session_state.pop("batch", None)
+
 if uploaded_file:
     df = pd.read_csv(uploaded_file)
     st.subheader(f"📋 Loaded {len(df)} patients")
@@ -75,37 +83,62 @@ if uploaded_file:
             results_df = pd.concat([df.reset_index(drop=True),
                                     pd.DataFrame(results)], axis=1)
 
-        st.success(f"✅ Predictions complete for {len(results_df)} patients")
+        st.session_state["batch"] = {
+            "file_id"    : uploaded_file.file_id,
+            "patients"   : df.reset_index(drop=True),
+            "results_df" : results_df,
+        }
 
-        # ── Color code risk column ───────────────────────────────────
-        def color_risk(val):
-            colors = {
-                "Low"      : "background-color: #d4edda",
-                "Moderate" : "background-color: #fff3cd",
-                "High"     : "background-color: #f8d7da",
-                "Critical" : "background-color: #f5c0c0"
-            }
-            return colors.get(val, "")
+if "batch" in st.session_state:
+    patients   = st.session_state["batch"]["patients"]
+    results_df = st.session_state["batch"]["results_df"]
 
-        styled = results_df.style.map(color_risk, subset=["Risk_Level"])
-        st.dataframe(styled, use_container_width=True)
+    st.success(f"✅ Predictions complete for {len(results_df)} patients")
 
-        # ── Summary stats ────────────────────────────────────────────
-        st.divider()
-        st.subheader("📊 Risk Distribution")
-        col1, col2, col3, col4 = st.columns(4)
-        counts = results_df["Risk_Level"].value_counts()
+    # ── Color code risk column ───────────────────────────────────────
+    def color_risk(val):
+        colors = {
+            "Low"      : "background-color: #d4edda",
+            "Moderate" : "background-color: #fff3cd",
+            "High"     : "background-color: #f8d7da",
+            "Critical" : "background-color: #f5c0c0"
+        }
+        return colors.get(val, "")
 
-        col1.metric("🟢 Low Risk",      counts.get("Low",      0))
-        col2.metric("🟡 Moderate Risk", counts.get("Moderate", 0))
-        col3.metric("🔴 High Risk",     counts.get("High",     0))
-        col4.metric("🚨 Critical Risk", counts.get("Critical", 0))
+    styled = results_df.style.map(color_risk, subset=["Risk_Level"])
+    st.dataframe(styled, use_container_width=True)
 
-        # ── Download results ─────────────────────────────────────────
-        st.divider()
-        st.download_button(
-            label     = "⬇️ Download Results CSV",
-            data      = results_df.to_csv(index=False),
-            file_name = "appendicitis_risk_results.csv",
-            mime      = "text/csv"
-        )
+    # ── Summary stats ────────────────────────────────────────────────
+    st.divider()
+    st.subheader("📊 Risk Distribution")
+    col1, col2, col3, col4 = st.columns(4)
+    counts = results_df["Risk_Level"].value_counts()
+
+    col1.metric("🟢 Low Risk",      counts.get("Low",      0))
+    col2.metric("🟡 Moderate Risk", counts.get("Moderate", 0))
+    col3.metric("🔴 High Risk",     counts.get("High",     0))
+    col4.metric("🚨 Critical Risk", counts.get("Critical", 0))
+
+    # ── Download results ─────────────────────────────────────────────
+    st.divider()
+    st.download_button(
+        label     = "⬇️ Download Results CSV",
+        data      = results_df.to_csv(index=False),
+        file_name = "appendicitis_risk_results.csv",
+        mime      = "text/csv"
+    )
+
+    # ── Per-patient dashboard ────────────────────────────────────────
+    st.divider()
+    st.subheader("🔍 Patient Detail")
+
+    def patient_label(i):
+        row = results_df.iloc[i]
+        return f"Patient {i + 1} — {row['Risk_Level']} ({row['Probability_%']}%)"
+
+    selected = st.selectbox(
+        "Choose a patient",
+        options     = list(range(len(patients))),   # upload order
+        format_func = patient_label,
+    )
+    render_patient_dashboard(patients.iloc[selected].to_dict())
