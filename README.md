@@ -40,10 +40,13 @@ appendicitis-risk-app/
 │       └── 3_Batch_Analysis.py   # CSV batch prediction
 │
 ├── model/
-│   ├── preprocess.py             # Data loading, cleaning, encoding
-│   ├── train.py                  # Model training & evaluation
-│   ├── appendicitis_model.pkl    # Saved trained XGBoost model
-│   └── feature_names.pkl         # Saved feature column names
+│   ├── preprocess.py             # Data loading, column groups, split, pipeline definition
+│   ├── train.py                  # Pipeline training & evaluation
+│   ├── appendicitis_pipeline.pkl # Saved pipeline (imputation + encoding + XGBoost)
+│   └── feature_names.pkl         # Raw input column names (46)
+│
+├── data/
+│   └── sample_patients.csv       # 10 synthetic patients for Batch Analysis
 │
 ├── utils/
 │   ├── predictor.py              # Model inference logic
@@ -75,10 +78,19 @@ appendicitis-risk-app/
 ## ⚙️ Machine Learning Pipeline
 
 ### 1. Preprocessing
-- Removed **data leakage columns** (post-diagnosis outcomes: `Length_of_Stay`, `Perforation`, `Appendicular_Abscess`, etc.)
-- Label encoded binary and categorical features
-- Median imputation for missing numeric values
-- 80/20 stratified train/test split
+- Removed **data leakage columns** (post-diagnosis outcomes: `Length_of_Stay`, `Perforation`, `Appendicular_Abscess`, `Abscess_Location`)
+- Removed unusable columns: `Lymph_Nodes_Location` and `Gynecological_Findings` (sparse free text), `Segmented_Neutrophils` (93% missing)
+- 80/20 stratified train/test split **before** any imputation or encoding
+- One scikit-learn `Pipeline`, fitted on the training split only:
+
+| Column group | Missing values | Encoding |
+|---|---|---|
+| Numeric (15) | Training median | — |
+| Yes/no, Sex (23) | Most frequent value | `no`=0, `yes`=1 / `female`=0, `male`=1 |
+| Ordered (6) | Most frequent value | Explicit order, e.g. urine `no < + < ++ < +++`, Peritonitis `no < local < generalized` |
+| Nominal: `Stool`, `Perfusion` | Most frequent value | One-hot |
+
+- The app sends raw values (`"yes"`, `"local"`, `12.5`) and leaves unknowns as NaN; the saved pipeline does the rest, so training and the app always encode the same way.
 
 ### 2. Model
 - **Algorithm:** XGBoost Classifier
@@ -92,7 +104,9 @@ appendicitis-risk-app/
 | Test Accuracy | **94%** |
 | ROC-AUC Score | **0.98** |
 | Recall (Appendicitis) | **97%** |
-| Precision (Appendicitis) | **93%** |
+| Precision (Appendicitis) | **94%** |
+
+Evaluated on a single held-out test set of 156 patients.
 
 ### 4. Explainability
 - **SHAP (SHapley Additive exPlanations)** explains every individual prediction
@@ -128,19 +142,22 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+> Run steps 4 and 5 from the inner `appendicitis-risk-app/` folder (the one containing `app/` and `model/`) — the code loads `model/*.pkl` with relative paths.
+
 ### Step 4 — Train the model
-> Skip this step if `model/appendicitis_model.pkl` already exists.
+> Skip this step if `model/appendicitis_pipeline.pkl` already exists.
 ```bash
 python model/train.py
 ```
 
-Expected output:
+Expected output (abridged):
 ```
 Fetching dataset...
-✅ Preprocessing done. Train: (624, 48), Test: (156, 48)
-✅ Model trained successfully
-   ROC-AUC Score: 0.9802
-✅ Model saved to model/appendicitis_model.pkl
+Split done. Train: (624, 46), Test: (156, 46)
+Model trained successfully
+...
+ROC-AUC Score: 0.9824
+Pipeline saved to model/appendicitis_pipeline.pkl
 ```
 
 ### Step 5 — Run the app
@@ -163,9 +180,11 @@ Open your browser at **http://localhost:8501**
 ### Batch Prediction
 1. Go to **Batch Analysis**
 2. Click **Download CSV Template** to get the correct format
-3. Fill in patient rows (use `0` for unknown values)
+3. Fill in patient rows with raw values (`yes`/`no`, `male`/`female`, `no`/`+`/`++`/`+++`, numbers). **Leave unknown values blank — don't use `0`.**
 4. Upload the filled CSV and click **Run Batch Prediction**
 5. Download the results CSV
+
+To try it right away, upload `data/sample_patients.csv` (10 synthetic patients covering Low → Critical).
 
 ---
 
@@ -183,6 +202,8 @@ This notebook covers:
 - Preprocessing steps with clinical justification
 - Model training and evaluation (confusion matrix, ROC curve)
 - SHAP feature importance plots
+
+> Note: the notebook reflects the original preprocessing (label encoding on the full dataset) and has not been updated to the pipeline above.
 
 ---
 
