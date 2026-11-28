@@ -53,7 +53,12 @@ appendicitis-risk-app/
 │   └── shap_explainer.py         # SHAP value computation & plot
 │
 ├── notebooks/
-│   └── exploration.ipynb         # Full EDA, training & evaluation walkthrough
+│   ├── exploration.ipynb         # Full EDA, training & evaluation walkthrough
+│   └── model_evaluation.ipynb    # Stratified 5-fold CV comparison of 4 models
+│
+├── results/
+│   ├── cv_summary.csv            # Mean ± std per model
+│   └── cv_folds.csv              # Per-fold scores
 │
 ├── .streamlit/
 │   └── config.toml               # App theme (Medical blue & white)
@@ -204,6 +209,25 @@ This notebook covers:
 - SHAP feature importance plots
 
 > Note: the notebook reflects the original preprocessing (label encoding on the full dataset) and has not been updated to the pipeline above.
+
+---
+
+## 🔬 Model Evaluation (Cross-Validation)
+
+`notebooks/model_evaluation.ipynb` compares four models with **stratified 5-fold cross-validation on the training split only** (the test set is untouched). Every model uses the same `build_pipeline()` as production and the same five folds.
+
+| Model | ROC-AUC | Recall | Precision |
+|---|---|---|---|
+| Logistic regression (scaled) | 0.950 ± 0.023 | 0.886 ± 0.044 | 0.905 ± 0.027 |
+| Random forest | 0.962 ± 0.017 | 0.911 ± 0.020 | 0.934 ± 0.015 |
+| **XGBoost + imputation (production)** | **0.970 ± 0.014** | **0.927 ± 0.018** | **0.953 ± 0.025** |
+| XGBoost, native NaN handling | 0.985 ± 0.008 | 0.951 ± 0.023 | 0.975 ± 0.020 |
+
+Mean ± std across folds; recall and precision for the appendicitis class at a 0.5 threshold.
+
+**Why production stays on XGBoost + imputation:** the native-NaN variant scores higher, but in this dataset *whether a value is missing* is tied to the diagnosis (e.g. `Ipsilateral_Rebound_Tenderness` is never missing for non-appendicitis patients but missing for 35% of appendicitis patients) — a recording artifact that won't hold in the app, where a blank means "not asked". XGBoost beats random forest in all 5 paired folds, and logistic regression in all 5.
+
+Results are saved in `results/cv_summary.csv` (mean/std per model) and `results/cv_folds.csv` (per-fold scores). To re-run, open the notebook with the `.venv` kernel and **Run All** (~1 minute, fixed seeds).
 
 ---
 
