@@ -130,8 +130,9 @@ Evaluated on a single held-out test set of 156 patients.
 ### Step 1 — Clone or download the project
 ```bash
 git clone https://github.com/bassel-hammad/appendicitis-risk-app.git
-cd appendicitis-risk-app
+cd appendicitis-risk-app/appendicitis-risk-app
 ```
+> The project lives in the inner `appendicitis-risk-app/` folder (the one containing `app/` and `model/`). Run all following steps from there — the code loads `model/*.pkl` with relative paths.
 
 ### Step 2 — Create and activate a virtual environment
 ```bash
@@ -148,8 +149,6 @@ source .venv/bin/activate
 ```bash
 pip install -r requirements.txt
 ```
-
-> Run steps 4 and 5 from the inner `appendicitis-risk-app/` folder (the one containing `app/` and `model/`) — the code loads `model/*.pkl` with relative paths.
 
 ### Step 4 — Train the model
 > Skip this step if `model/appendicitis_pipeline.pkl` already exists.
