@@ -122,7 +122,7 @@ with col2:
 
     with st.spinner("Computing SHAP values..."):
         fig_shap = get_shap_plot(input_dict)
-    st.pyplot(fig_shap)
+    st.plotly_chart(fig_shap, use_container_width=True)
 
     st.divider()
     st.subheader("📋 Submitted Patient Data")
