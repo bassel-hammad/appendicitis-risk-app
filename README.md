@@ -2,6 +2,8 @@
 
 A clinical decision support application for predicting appendicitis risk in pediatric patients, built as a final project for the **Biomedical Data Analytics** course at Cairo University — Faculty of Engineering.
 
+**🔗 Live demo:** [appendicitis-risk-app on Streamlit Cloud](https://appendicitis-risk-app-gktv6pvmewqtugermmpkuc.streamlit.app/)
+
 ---
 
 ## 📋 Project Overview
@@ -108,18 +110,19 @@ appendicitis-risk-app/
 ### 2. Model
 - **Algorithm:** XGBoost Classifier
 - **Parameters:** 200 estimators, max depth 5, learning rate 0.05
-- **Why XGBoost:** Handles missing values natively, robust to class imbalance, compatible with SHAP
+- **Why XGBoost:** beat logistic regression and random forest in all 5 cross-validation folds; the native-NaN variant was rejected because missingness was tied to the diagnosis (see [Model Evaluation](#-model-evaluation-cross-validation))
 
 ### 3. Results
 
+**Primary — stratified 5-fold cross-validation on the 624 training patients** (mean ± std across folds):
+
 | Metric | Value |
 |---|---|
-| Test Accuracy | **94%** |
-| ROC-AUC Score | **0.98** |
-| Recall (Appendicitis) | **97%** |
-| Precision (Appendicitis) | **94%** |
+| ROC-AUC | **0.97 ± 0.01** |
+| Recall (Appendicitis) | **0.93 ± 0.02** |
+| Precision (Appendicitis) | **0.95 ± 0.03** |
 
-Evaluated on a single held-out test set of 156 patients.
+*Secondary — single held-out test split (156 patients):* accuracy 94%, ROC-AUC 0.98, recall 97%, precision 94%. A single split of this size can come out a little lucky, which is why the cross-validated numbers lead.
 
 ### 4. Explainability
 - **SHAP (SHapley Additive exPlanations)** explains every individual prediction
@@ -286,6 +289,7 @@ Results are saved in `results/ablation_summary.csv` and `results/ablation_folds.
 - **Calibration and threshold selection.** The app shows a probability and maps it to Low / Moderate / High / Critical with hand-picked cut-offs (0.30 / 0.60 / 0.85). Next: use out-of-fold predictions from the same 5 folds to draw a reliability diagram and compute the Brier score, then choose cut-offs from clinical targets — e.g. ≥ 99% recall above "Low" (a rule-out band) and ≥ 95% recall for "High or above" — and report the resulting recall and precision at each cut-off, with one final check on the untouched test set.
 - **Lab-only model.** The ablation shows the full model relies on ultrasound; where imaging isn't available, the production model fills in "typical" ultrasound findings, which look like appendicitis. A dedicated reduced-input model (labs only, or everything except ultrasound) would give an honest estimate in that setting — at a known cost (0.74 and 0.79 AUC in cross-validation), so it would suit triage ("who needs imaging?") rather than diagnosis.
 - **External validation.** All data comes from a single children's hospital in Regensburg, Germany. Before any clinical use, the model should be tested on patients from another hospital and a later time period, where referral patterns, ultrasound practice and how missing values are recorded may differ.
+- **Warning for sparse records.** Blank values are filled with the training median / most frequent value, i.e. the "typical" training patient — who has appendicitis. A completely empty record therefore scores **Critical (87.5%)**. The app should count how many inputs were left blank and show a "too much missing data — interpret with caution" warning above a threshold, instead of presenting the score as if it were fully informed.
 
 ---
 
