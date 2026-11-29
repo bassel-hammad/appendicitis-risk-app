@@ -56,6 +56,7 @@ appendicitis-risk-app/
 ├── model/
 │   ├── preprocess.py             # Data loading, column groups, split, pipeline definition
 │   ├── train.py                  # Pipeline training & evaluation
+│   ├── ablation_extra.py         # Ultrasound-only / drop-one-group ablation (CV)
 │   ├── appendicitis_pipeline.pkl # Saved pipeline (imputation + encoding + XGBoost)
 │   └── feature_names.pkl         # Raw input column names the model uses (34)
 │
@@ -75,6 +76,7 @@ appendicitis-risk-app/
 │   ├── cv_folds.csv              # Per-fold scores
 │   ├── ablation_summary.csv      # Mean ± std per feature set (34 production features)
 │   ├── ablation_folds.csv        # Per-fold ablation scores
+│   ├── ablation_extra.csv        # Ultrasound only / drop-one-group ablation
 │   ├── *_46.csv                  # The same four files from the earlier 46-feature run
 │   ├── missing_by_feature.csv    # Missing % per feature, overall and by diagnosis
 │   ├── missing_threshold_summary.csv  # Mean ± std per missing-% threshold
@@ -293,6 +295,23 @@ Sets (1)–(3) contain no ultrasound columns, so they are identical to the 46-fe
 - **Takeaway:** the model is a decision-support layer *on top of* ultrasound, not a replacement. For a patient without ultrasound, the production model imputes "typical" ultrasound findings, which look like appendicitis — a dedicated no-ultrasound model (set 3) would be the honest choice there.
 
 Results are saved in `results/ablation_summary.csv` and `results/ablation_folds.csv`.
+
+#### Ultrasound only and drop-one-group
+
+The nested design credits each block only for what it adds in one fixed order, and feature groups share information. Two other views, same setup and folds (`model/ablation_extra.py`, notebook section 12b):
+
+| Feature set                                    | Columns | ROC-AUC           | Recall            |
+|------------------------------------------------|---------|-------------------|-------------------|
+| (5) Ultrasound only                            | 4       | 0.911 ± 0.032     | 0.811 ± 0.049     |
+| (6) All except ultrasound (= set 3)            | 30      | 0.789 ± 0.057     | 0.786 ± 0.034     |
+| (7) All except labs                            | 23      | 0.957 ± 0.017     | 0.900 ± 0.037     |
+| (4) All production features                    | 34      | **0.967 ± 0.016** | **0.924 ± 0.023** |
+
+- **Ultrasound alone is strong but not enough:** 0.911 AUC — far above labs + clinical signs (0.789), but below the full model, and it misses more than twice as many appendicitis cases (recall 0.811 vs 0.924). The groups are complementary.
+- **Dropping the labs costs only 0.010 AUC**, within noise: once clinical signs and ultrasound are available, their information overlaps. Labs still matter before a scan.
+- Ultrasound-only results are subject to the same incorporation bias as the full model.
+
+Results are saved in `results/ablation_extra.csv`.
 
 ### Missing data
 
