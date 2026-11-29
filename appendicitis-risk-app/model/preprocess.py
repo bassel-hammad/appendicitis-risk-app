@@ -92,6 +92,20 @@ def load_and_split():
     return X_train, X_test, y_train, y_test
 
 
+# ── Production feature set ───────────────────────────────────────────
+# Columns missing in more than half of the training patients are left out.
+# Those are 12 sparse ultrasound findings: mostly filled in by the imputer
+# (often with an abnormal finding), and dropping them cost ~0.003 AUC in
+# 5-fold CV (notebooks/model_evaluation.ipynb, Part 3). A stricter 30% rule
+# would also remove Appendix_Diameter and cost ~0.09 AUC.
+MISSING_THRESHOLD = 0.5
+
+def production_columns(X_train, threshold=MISSING_THRESHOLD):
+    """Feature columns missing in at most `threshold` of the training split.
+    Uses no labels and never the test set."""
+    return [c for c in FEATURE_COLS if X_train[c].isna().mean() <= threshold]
+
+
 def default_model():
     """The production XGBoost model."""
     return XGBClassifier(
