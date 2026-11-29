@@ -1,0 +1,16 @@
+Variant,Fold,ROC-AUC,Recall,Precision
+(a) All features,1,0.9883,0.9459,0.9859
+(a) All features,2,0.9592,0.9054,0.9178
+(a) All features,3,0.9613,0.9189,0.9577
+(a) All features,4,0.9809,0.9459,0.9589
+(a) All features,5,0.9589,0.9189,0.9444
+(b) Drop >50% missing,1,0.9889,0.9459,0.9722
+(b) Drop >50% missing,2,0.9518,0.8919,0.9167
+(b) Drop >50% missing,3,0.9592,0.9189,0.9577
+(b) Drop >50% missing,4,0.9783,0.9459,0.9459
+(b) Drop >50% missing,5,0.9578,0.9189,0.9444
+(c) Drop >30% missing,1,0.9086,0.8784,0.8442
+(c) Drop >30% missing,2,0.8211,0.8378,0.7561
+(c) Drop >30% missing,3,0.8447,0.8514,0.7975
+(c) Drop >30% missing,4,0.9184,0.8514,0.8182
+(c) Drop >30% missing,5,0.8838,0.8514,0.8514

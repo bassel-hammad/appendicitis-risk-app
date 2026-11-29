@@ -1,0 +1,4 @@
+Variant,Columns,ROC-AUC mean,ROC-AUC std,Recall mean,Recall std,Precision mean,Precision std,ROC-AUC,Recall,Precision,Removed columns
+(a) All features,46,0.9697,0.0139,0.927,0.0181,0.953,0.0248,0.970 ± 0.014,0.927 ± 0.018,0.953 ± 0.025,—
+(b) Drop >50% missing,34,0.9672,0.0157,0.9243,0.0226,0.9474,0.0205,0.967 ± 0.016,0.924 ± 0.023,0.947 ± 0.020,Conglomerate_of_Bowel_Loops; Ileus; Enteritis; Perfusion; Appendicolith; Coprostasis; Bowel_Wall_Thickening; Meteorism; Target_Sign; Pathological_Lymph_Nodes; Appendix_Wall_Layers; Surrounding_Tissue_Reaction
+(c) Drop >30% missing,33,0.8753,0.0415,0.8541,0.0148,0.8135,0.0386,0.875 ± 0.042,0.854 ± 0.015,0.813 ± 0.039,Conglomerate_of_Bowel_Loops; Ileus; Enteritis; Perfusion; Appendicolith; Coprostasis; Bowel_Wall_Thickening; Meteorism; Target_Sign; Pathological_Lymph_Nodes; Appendix_Wall_Layers; Surrounding_Tissue_Reaction; Appendix_Diameter
