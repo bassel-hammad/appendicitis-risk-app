@@ -57,6 +57,7 @@ appendicitis-risk-app/
 │   ├── preprocess.py             # Data loading, column groups, split, pipeline definition
 │   ├── train.py                  # Pipeline training & evaluation
 │   ├── ablation_extra.py         # Ultrasound-only / drop-one-group ablation (CV)
+│   ├── us_performed_check.py     # With vs without US_Performed (CV)
 │   ├── appendicitis_pipeline.pkl # Saved pipeline (imputation + encoding + XGBoost)
 │   └── feature_names.pkl         # Raw input column names the model uses (34)
 │
@@ -77,6 +78,7 @@ appendicitis-risk-app/
 │   ├── ablation_summary.csv      # Mean ± std per feature set (34 production features)
 │   ├── ablation_folds.csv        # Per-fold ablation scores
 │   ├── ablation_extra.csv        # Ultrasound only / drop-one-group ablation
+│   ├── us_performed_check.csv    # With vs without US_Performed
 │   ├── *_46.csv                  # The same four files from the earlier 46-feature run
 │   ├── missing_by_feature.csv    # Missing % per feature, overall and by diagnosis
 │   ├── missing_threshold_summary.csv  # Mean ± std per missing-% threshold
@@ -312,6 +314,24 @@ The nested design credits each block only for what it adds in one fixed order, a
 - Ultrasound-only results are subject to the same incorporation bias as the full model.
 
 Results are saved in `results/ablation_extra.csv`.
+
+#### Does `US_Performed` leak the diagnosis?
+
+Whether an ultrasound was done is a clinician's decision made before the diagnosis, so it could act as a process variable — like the informative missingness rejected in Part 1. Unlike a blank field, though, "no ultrasound done" is a known state that means the same in the app as in training, so the question is whether the model *depends* on it (`model/us_performed_check.py`, notebook section 12d):
+
+| Feature set                            | Columns | ROC-AUC       | Recall        | Paired AUC diff |
+|----------------------------------------|---------|---------------|---------------|-----------------|
+| All production features (reference)    | 34      | 0.967 ± 0.016 | 0.924 ± 0.023 |                 |
+| All without `US_Performed`             | 33      | 0.969 ± 0.014 | 0.919 ± 0.021 | +0.001 ± 0.003  |
+| Ultrasound only (reference)            | 4       | 0.911 ± 0.032 | 0.811 ± 0.049 |                 |
+| Ultrasound only without `US_Performed` | 3       | 0.908 ± 0.030 | 0.808 ± 0.048 | −0.003 ± 0.003  |
+
+- **No proxy for the diagnosis:** almost every child was scanned (97.8% with appendicitis vs 98.0% without).
+- **The model doesn't depend on it:** removing it changes AUC by +0.001, within noise — consistent with its low SHAP rank (23); its higher XGBoost gain rank (9) comes from a few rare splits. It stays in the model.
+- `Appendix_Diameter` is missing for 98% of children whose appendix was not seen, so its missingness is explained by `Appendix_on_US`, which the model already has.
+- **Data limitations (data not changed):** two data-entry contradictions (a diameter recorded with no or unknown ultrasound), and an ambiguous `Appendix_on_US = no` for 10 unscanned children ("not seen" vs "nobody looked").
+
+Results are saved in `results/us_performed_check.csv`.
 
 ### Missing data
 
