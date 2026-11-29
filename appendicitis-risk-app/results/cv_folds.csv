@@ -1,21 +1,21 @@
 Model,Fold,ROC-AUC,Recall,Precision
-(a) Logistic regression,1,0.9759,0.9324,0.9324
-(a) Logistic regression,2,0.9552,0.8784,0.9028
-(a) Logistic regression,3,0.924,0.8378,0.9254
-(a) Logistic regression,4,0.964,0.9324,0.8625
-(a) Logistic regression,5,0.9286,0.8514,0.9
-(b) Random forest,1,0.9775,0.9189,0.9577
-(b) Random forest,2,0.9376,0.9054,0.9178
-(b) Random forest,3,0.9589,0.9189,0.9315
-(b) Random forest,4,0.9789,0.9324,0.9324
-(b) Random forest,5,0.955,0.8784,0.9286
-(c) XGBoost + imputation,1,0.9883,0.9459,0.9859
-(c) XGBoost + imputation,2,0.9592,0.9054,0.9178
-(c) XGBoost + imputation,3,0.9613,0.9189,0.9577
-(c) XGBoost + imputation,4,0.9809,0.9459,0.9589
-(c) XGBoost + imputation,5,0.9589,0.9189,0.9444
-(d) XGBoost native NaN,1,0.9812,0.9459,0.9722
-(d) XGBoost native NaN,2,0.9801,0.9324,0.9452
-(d) XGBoost native NaN,3,0.9796,0.9595,0.9726
-(d) XGBoost native NaN,4,0.9989,0.9865,1.0
-(d) XGBoost native NaN,5,0.9841,0.9324,0.9857
+(a) Logistic regression,1,0.9666,0.9189,0.9444
+(a) Logistic regression,2,0.9648,0.9189,0.8947
+(a) Logistic regression,3,0.9266,0.8378,0.8857
+(a) Logistic regression,4,0.9634,0.9324,0.8846
+(a) Logistic regression,5,0.9246,0.8649,0.9014
+(b) Random forest,1,0.9764,0.9054,0.9571
+(b) Random forest,2,0.936,0.9324,0.8846
+(b) Random forest,3,0.9685,0.9054,0.9437
+(b) Random forest,4,0.9779,0.9459,0.9459
+(b) Random forest,5,0.9477,0.8784,0.9155
+(c) XGBoost + imputation,1,0.9889,0.9459,0.9722
+(c) XGBoost + imputation,2,0.9518,0.8919,0.9167
+(c) XGBoost + imputation,3,0.9592,0.9189,0.9577
+(c) XGBoost + imputation,4,0.9783,0.9459,0.9459
+(c) XGBoost + imputation,5,0.9578,0.9189,0.9444
+(d) XGBoost native NaN,1,0.9838,0.9459,0.9589
+(d) XGBoost native NaN,2,0.9799,0.9324,0.9452
+(d) XGBoost native NaN,3,0.974,0.9595,0.9726
+(d) XGBoost native NaN,4,0.9987,0.9865,1.0
+(d) XGBoost native NaN,5,0.9868,0.9324,0.9857

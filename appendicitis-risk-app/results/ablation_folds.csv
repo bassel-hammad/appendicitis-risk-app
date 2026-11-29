@@ -14,8 +14,8 @@ Feature set,Fold,ROC-AUC,Recall
 (3) All except ultrasound,3,0.7909,0.8108
 (3) All except ultrasound,4,0.8331,0.7838
 (3) All except ultrasound,5,0.7803,0.7973
-(4) All features,1,0.9883,0.9459
-(4) All features,2,0.9592,0.9054
-(4) All features,3,0.9613,0.9189
-(4) All features,4,0.9809,0.9459
-(4) All features,5,0.9589,0.9189
+(4) All features,1,0.9889,0.9459
+(4) All features,2,0.9518,0.8919
+(4) All features,3,0.9592,0.9189
+(4) All features,4,0.9783,0.9459
+(4) All features,5,0.9578,0.9189

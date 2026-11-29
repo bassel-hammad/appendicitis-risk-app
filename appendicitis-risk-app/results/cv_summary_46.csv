@@ -1,0 +1,5 @@
+Model,ROC-AUC mean,ROC-AUC std,Recall mean,Recall std,Precision mean,Precision std,ROC-AUC,Recall,Precision
+(a) Logistic regression,0.9495,0.0225,0.8865,0.0444,0.9046,0.0274,0.950 ± 0.023,0.886 ± 0.044,0.905 ± 0.027
+(b) Random forest,0.9616,0.0172,0.9108,0.0205,0.9336,0.0147,0.962 ± 0.017,0.911 ± 0.020,0.934 ± 0.015
+(c) XGBoost + imputation,0.9697,0.0139,0.927,0.0181,0.953,0.0248,0.970 ± 0.014,0.927 ± 0.018,0.953 ± 0.025
+(d) XGBoost native NaN,0.9848,0.0081,0.9514,0.0226,0.9751,0.0203,0.985 ± 0.008,0.951 ± 0.023,0.975 ± 0.020

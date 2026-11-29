@@ -1,0 +1,21 @@
+Feature set,Fold,ROC-AUC,Recall
+(1) Labs only,1,0.7568,0.7432
+(1) Labs only,2,0.6501,0.7162
+(1) Labs only,3,0.7501,0.8243
+(1) Labs only,4,0.7544,0.7838
+(1) Labs only,5,0.7881,0.7297
+"(2) + clinical, no Alvarado",1,0.8368,0.8108
+"(2) + clinical, no Alvarado",2,0.7069,0.7432
+"(2) + clinical, no Alvarado",3,0.7785,0.8243
+"(2) + clinical, no Alvarado",4,0.8174,0.7838
+"(2) + clinical, no Alvarado",5,0.7857,0.7973
+(3) All except ultrasound,1,0.8423,0.8108
+(3) All except ultrasound,2,0.7001,0.7297
+(3) All except ultrasound,3,0.7909,0.8108
+(3) All except ultrasound,4,0.8331,0.7838
+(3) All except ultrasound,5,0.7803,0.7973
+(4) All features,1,0.9883,0.9459
+(4) All features,2,0.9592,0.9054
+(4) All features,3,0.9613,0.9189
+(4) All features,4,0.9809,0.9459
+(4) All features,5,0.9589,0.9189
