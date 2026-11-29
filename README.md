@@ -245,11 +245,13 @@ This notebook covers:
 - Dataset overview and EDA
 - Missing value analysis
 - Feature distributions by diagnosis
-- Preprocessing steps with clinical justification
-- Model training and evaluation (confusion matrix, ROC curve)
+- Preprocessing steps with clinical justification: leakage removal, split-first imputation and encoding, the 50% missing-data rule
+- Training the production pipeline — checked to give identical predictions to the saved model the app uses
+- Evaluation: cross-validation first, then the test split (confusion matrix, ROC curve)
 - SHAP feature importance plots
+- Summary with limitations
 
-> Note: the notebook reflects the original preprocessing (label encoding on the full dataset) and has not been updated to the pipeline above.
+It imports the project's own `model/preprocess.py`, so it always describes the same model as the app. The deeper analysis — model comparison, feature-group ablation, missing-data thresholds and decision thresholds — is in `notebooks/model_evaluation.ipynb` (see [Model Evaluation](#-model-evaluation-cross-validation)).
 
 ---
 
