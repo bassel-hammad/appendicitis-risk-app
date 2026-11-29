@@ -57,7 +57,7 @@ appendicitis-risk-app/
 │   ├── preprocess.py             # Data loading, column groups, split, pipeline definition
 │   ├── train.py                  # Pipeline training & evaluation
 │   ├── appendicitis_pipeline.pkl # Saved pipeline (imputation + encoding + XGBoost)
-│   └── feature_names.pkl         # Raw input column names (46)
+│   └── feature_names.pkl         # Raw input column names the model uses (34)
 │
 ├── data/
 │   └── sample_patients.csv       # 10 synthetic patients for Batch Analysis
@@ -68,13 +68,16 @@ appendicitis-risk-app/
 │
 ├── notebooks/
 │   ├── exploration.ipynb         # Full EDA, training & evaluation walkthrough
-│   └── model_evaluation.ipynb    # 5-fold CV: model comparison + feature-group ablation
+│   └── model_evaluation.ipynb    # 5-fold CV: model comparison, feature-group ablation, missing data
 │
 ├── results/
 │   ├── cv_summary.csv            # Mean ± std per model
 │   ├── cv_folds.csv              # Per-fold scores
 │   ├── ablation_summary.csv      # Mean ± std per feature set
-│   └── ablation_folds.csv        # Per-fold ablation scores
+│   ├── ablation_folds.csv        # Per-fold ablation scores
+│   ├── missing_by_feature.csv    # Missing % per feature, overall and by diagnosis
+│   ├── missing_threshold_summary.csv  # Mean ± std per missing-% threshold
+│   └── missing_threshold_folds.csv    # Per-fold threshold scores
 ```
 
 ---
@@ -94,16 +97,17 @@ appendicitis-risk-app/
 
 ### 1. Preprocessing
 - Removed **data leakage columns** (post-diagnosis outcomes: `Length_of_Stay`, `Perforation`, `Appendicular_Abscess`, `Abscess_Location`)
-- Removed unusable columns: `Lymph_Nodes_Location` and `Gynecological_Findings` (sparse free text), `Segmented_Neutrophils` (93% missing)
+- Removed unusable columns: `Lymph_Nodes_Location` and `Gynecological_Findings` (sparse free text), `Segmented_Neutrophils` (93% missing, redundant with `Neutrophil_Percentage`)
 - 80/20 stratified train/test split **before** any imputation or encoding
+- Dropped the **12 features missing in more than 50% of training patients** (sparse ultrasound findings such as `Appendicolith`, `Target_Sign`, `Perfusion`) — cross-validation showed they add nothing; see [Missing data](#missing-data). This leaves **34 features**.
 - One scikit-learn `Pipeline`, fitted on the training split only:
 
 | Column group | Missing values | Encoding |
 |---|---|---|
 | Numeric (15) | Training median | — |
-| Yes/no, Sex (23) | Most frequent value | `no`=0, `yes`=1 / `female`=0, `male`=1 |
-| Ordered (6) | Most frequent value | Explicit order, e.g. urine `no < + < ++ < +++`, Peritonitis `no < local < generalized` |
-| Nominal: `Stool`, `Perfusion` | Most frequent value | One-hot |
+| Yes/no, Sex (14) | Most frequent value | `no`=0, `yes`=1 / `female`=0, `male`=1 |
+| Ordered (4) | Most frequent value | Explicit order: urine tests `no < + < ++ < +++`, Peritonitis `no < local < generalized` |
+| Nominal: `Stool` | Most frequent value | One-hot |
 
 - The app sends raw values (`"yes"`, `"local"`, `12.5`) and leaves unknowns as NaN; the saved pipeline does the rest, so training and the app always encode the same way.
 
@@ -114,19 +118,19 @@ appendicitis-risk-app/
 
 ### 3. Results
 
-**Primary — stratified 5-fold cross-validation on the 624 training patients** (mean ± std across folds):
+**Primary — stratified 5-fold cross-validation on the 624 training patients** (production model, 34 features; mean ± std across folds):
 
 | Metric | Value |
 |---|---|
-| ROC-AUC | **0.97 ± 0.01** |
-| Recall (Appendicitis) | **0.93 ± 0.02** |
-| Precision (Appendicitis) | **0.95 ± 0.03** |
+| ROC-AUC | **0.97 ± 0.02** |
+| Recall (Appendicitis) | **0.92 ± 0.02** |
+| Precision (Appendicitis) | **0.95 ± 0.02** |
 
-*Secondary — single held-out test split (156 patients):* accuracy 94%, ROC-AUC 0.98, recall 97%, precision 94%. A single split of this size can come out a little lucky, which is why the cross-validated numbers lead.
+*Secondary — single held-out test split (156 patients):* accuracy 94%, ROC-AUC 0.98, recall 97%, precision 94% (3 missed appendicitis cases, 6 false alarms). A single split of this size can come out a little lucky, which is why the cross-validated numbers lead.
 
 ### 4. Explainability
 - **SHAP (SHapley Additive exPlanations)** explains every individual prediction
-- Top predictors: `Appendix_on_US`, `Appendix_Diameter`, `Peritonitis`, `CRP`, `Alvarado_Score`
+- Top predictors (mean |SHAP| on the training data): `Appendix_Diameter`, `Appendix_on_US`, `Peritonitis`, `CRP`, `WBC_Count`
 
 ---
 
@@ -174,9 +178,10 @@ Expected output (abridged):
 ```
 Fetching dataset...
 Split done. Train: (624, 46), Test: (156, 46)
+Using 34 of 46 features (dropped 12 with >50% missing: ...)
 Model trained successfully
 ...
-ROC-AUC Score: 0.9824
+ROC-AUC Score: 0.9793
 Pipeline saved to model/appendicitis_pipeline.pkl
 ```
 
@@ -251,11 +256,13 @@ This notebook covers:
 
 `notebooks/model_evaluation.ipynb` compares four models with **stratified 5-fold cross-validation on the training split only** (the test set is untouched). Every model uses the same `build_pipeline()` as production and the same five folds.
 
+> Parts 1 and 2 below were run on all 46 features, before the [missing-data step](#missing-data) reduced production to 34. They are kept as they were run, since they document how the model was chosen.
+
 | Model | ROC-AUC | Recall | Precision |
 |---|---|---|---|
 | Logistic regression (scaled) | 0.950 ± 0.023 | 0.886 ± 0.044 | 0.905 ± 0.027 |
 | Random forest | 0.962 ± 0.017 | 0.911 ± 0.020 | 0.934 ± 0.015 |
-| **XGBoost + imputation (production)** | **0.970 ± 0.014** | **0.927 ± 0.018** | **0.953 ± 0.025** |
+| **XGBoost + imputation (chosen)** | **0.970 ± 0.014** | **0.927 ± 0.018** | **0.953 ± 0.025** |
 | XGBoost, native NaN handling | 0.985 ± 0.008 | 0.951 ± 0.023 | 0.975 ± 0.020 |
 
 Mean ± std across folds; recall and precision for the appendicitis class at a 0.5 threshold.
@@ -280,7 +287,23 @@ Part 2 of the same notebook trains the production setup (XGBoost + imputation) o
 - **Labs alone are not enough** (0.74 AUC): CRP and white cell count rise with almost any inflammation.
 - **Takeaway:** the model is a decision-support layer *on top of* ultrasound, not a replacement. For a patient without ultrasound, the production model imputes "typical" ultrasound findings, which look like appendicitis — a dedicated no-ultrasound model (set 3) would be the honest choice there.
 
-Results are saved in `results/ablation_summary.csv` and `results/ablation_folds.csv`. To re-run everything, open the notebook with the `.venv` kernel and **Run All** (~1–2 minutes, fixed seeds).
+Results are saved in `results/ablation_summary.csv` and `results/ablation_folds.csv`.
+
+### Missing data
+
+Part 3 of the notebook looks at how much is missing per feature (`results/missing_by_feature.csv`) and tests "drop features above X% missing" rules on the same five folds:
+
+| Variant | Features | ROC-AUC | Recall | Precision | Removed |
+|---|---|---|---|---|---|
+| (a) All features | 46 | 0.970 ± 0.014 | 0.927 ± 0.018 | 0.953 ± 0.025 | — |
+| **(b) Drop > 50% missing (production)** | **34** | **0.967 ± 0.016** | **0.924 ± 0.023** | **0.947 ± 0.020** | 12 sparse ultrasound findings |
+| (c) Drop > 30% missing | 33 | 0.875 ± 0.042 | 0.854 ± 0.015 | 0.813 ± 0.039 | the same 12 + `Appendix_Diameter` |
+
+- **The 12 sparse findings add nothing** (−0.003 AUC, well within noise) **and were a source of bias.** They were 67–95% imputed, mostly with an *abnormal* finding — radiologists record a finding when it is present, so "yes" was the most frequent recorded value. In the model "yes" largely meant "not recorded", and 10 of the 12 were never asked on the form. Production now uses the **34-feature model (b)**. On the untouched test set it matches the 46-feature model: AUC 0.979 vs 0.982, with identical accuracy, recall and precision.
+- **A missing-% threshold doesn't know which features matter.** The 30% rule removes only one more column, `Appendix_Diameter`, and costs −0.094 AUC (worse in all 5 folds). The diameter is missing for a clinical reason (only measured when the appendix is seen) and is the strongest predictor.
+- **Not fixed by this:** sparse records still look sick — see *Warning for sparse records* under Next Steps.
+
+Results are saved in `results/missing_threshold_summary.csv` and `results/missing_threshold_folds.csv`. To re-run everything, open the notebook with the `.venv` kernel and **Run All** (~2–3 minutes, fixed seeds).
 
 ---
 
@@ -289,7 +312,7 @@ Results are saved in `results/ablation_summary.csv` and `results/ablation_folds.
 - **Calibration and threshold selection.** The app shows a probability and maps it to Low / Moderate / High / Critical with hand-picked cut-offs (0.30 / 0.60 / 0.85). Next: use out-of-fold predictions from the same 5 folds to draw a reliability diagram and compute the Brier score, then choose cut-offs from clinical targets — e.g. ≥ 99% recall above "Low" (a rule-out band) and ≥ 95% recall for "High or above" — and report the resulting recall and precision at each cut-off, with one final check on the untouched test set.
 - **Lab-only model.** The ablation shows the full model relies on ultrasound; where imaging isn't available, the production model fills in "typical" ultrasound findings, which look like appendicitis. A dedicated reduced-input model (labs only, or everything except ultrasound) would give an honest estimate in that setting — at a known cost (0.74 and 0.79 AUC in cross-validation), so it would suit triage ("who needs imaging?") rather than diagnosis.
 - **External validation.** All data comes from a single children's hospital in Regensburg, Germany. Before any clinical use, the model should be tested on patients from another hospital and a later time period, where referral patterns, ultrasound practice and how missing values are recorded may differ.
-- **Warning for sparse records.** Blank values are filled with the training median / most frequent value, i.e. the "typical" training patient — who has appendicitis. A completely empty record therefore scores **Critical (87.5%)**. The app should count how many inputs were left blank and show a "too much missing data — interpret with caution" warning above a threshold, instead of presenting the score as if it were fully informed.
+- **Warning for sparse records.** Blank values are filled with the training median / most frequent value, i.e. the "typical" training patient — who has appendicitis. A completely empty record therefore scores **Critical (88.5%)**. This comes from the core columns (a blank "appendix seen on ultrasound" becomes "yes", a blank diameter becomes the median 7.65 mm), so dropping the sparse findings did not fix it. The app should count how many inputs were left blank and show a "too much missing data — interpret with caution" warning above a threshold, instead of presenting the score as if it were fully informed.
 
 ---
 
