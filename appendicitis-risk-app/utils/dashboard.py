@@ -6,7 +6,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from utils.predictor import predict
+from utils.predictor import predict, feature_names
 from utils.shap_explainer import get_shap_plot
 
 DASHBOARD_CSS = """
@@ -119,10 +119,12 @@ def render_patient_dashboard(input_dict: dict):
 
         st.divider()
         st.subheader("📋 Submitted Patient Data")
-        display_df = pd.DataFrame(input_dict.items(), columns=["Feature", "Value"])
-        # Show values as text: the column mixes words and numbers, which the
-        # table widget can't store as one type. Blanks show as "not entered".
-        display_df["Value"] = [
-            "not entered" if v is None or pd.isna(v) else str(v) for v in display_df["Value"]
-        ]
+        # One row per feature the model uses (extra CSV columns are ignored by the
+        # model, so they're not shown). Values as text: the column mixes words and
+        # numbers, which the table widget can't store as one type.
+        values = [input_dict.get(f) for f in feature_names]
+        display_df = pd.DataFrame({
+            "Feature": feature_names,
+            "Value"  : ["not entered" if v is None or pd.isna(v) else str(v) for v in values],
+        })
         st.dataframe(display_df, use_container_width=True, height=300)

@@ -64,21 +64,19 @@ with st.form("patient_form"):
         appendix_diam  = st.number_input("Appendix Diameter (mm)", 0.0, 30.0, None)
     with col13:
         free_fluids    = st.selectbox("Free Fluids", ["no", "yes"])
-        target_sign    = st.selectbox("Target Sign", ["no", "yes"])
-        appendicolith  = st.selectbox("Appendicolith", ["no", "suspected", "yes"])
+        # Target Sign and Appendicolith are no longer asked: they were missing for
+        # >80% of training patients and the model doesn't use them
+        # (see notebooks/model_evaluation.ipynb, Part 3).
 
     submitted = st.form_submit_button("🔍 Run Prediction", use_container_width=True)
 
 if submitted:
     # Raw values go straight to the pipeline, which does the encoding.
-    # Features this form does not ask for are simply left out: the
+    # Model features this form does not ask for are simply left out: the
     # predictor fills them in as NaN, and the pipeline imputes them with
     # the training median / most frequent value. Those are:
     #   Contralateral_Rebound_Tenderness, Ketones_in_Urine, RBC_in_Urine,
-    #   WBC_in_Urine, Dysuria, Stool, Appendix_Wall_Layers, Perfusion,
-    #   Surrounding_Tissue_Reaction, Pathological_Lymph_Nodes,
-    #   Bowel_Wall_Thickening, Conglomerate_of_Bowel_Loops, Ileus,
-    #   Coprostasis, Meteorism, Enteritis
+    #   WBC_in_Urine, Dysuria, Stool
     input_dict = {
         "Age"                             : age,
         "BMI"                             : bmi,
@@ -108,8 +106,6 @@ if submitted:
         "Ipsilateral_Rebound_Tenderness"  : rebound,
         "US_Performed"                    : us_performed,
         "Free_Fluids"                     : free_fluids,
-        "Target_Sign"                     : target_sign,
-        "Appendicolith"                   : appendicolith,
     }
 
     st.session_state["input_dict"] = input_dict
