@@ -19,13 +19,13 @@ Appendicitis is one of the most common causes of acute abdominal pain in childre
 
 ## 🎯 Features
 
-| Feature | Description |
-|---|---|
-| **Patient Input Form** | Enter clinical signs, lab results, and ultrasound findings |
-| **Risk Dashboard** | Gauge chart, risk level (Low / Moderate / High / Critical), and clinical recommendation |
-| **SHAP Explainability** | Bar chart showing which features drove the prediction |
-| **Batch Analysis** | Upload a CSV of multiple patients and get a ranked risk table |
-| **CSV Export** | Download batch results for record-keeping |
+| Feature                 | Description                                                                             |
+|-------------------------|-----------------------------------------------------------------------------------------|
+| **Patient Input Form**  | Enter clinical signs, lab results, and ultrasound findings                              |
+| **Risk Dashboard**      | Gauge chart, risk level (Low / Moderate / High / Critical), and clinical recommendation |
+| **SHAP Explainability** | Bar chart showing which features drove the prediction                                   |
+| **Batch Analysis**      | Upload a CSV of multiple patients and get a ranked risk table                           |
+| **CSV Export**          | Download batch results for record-keeping                                               |
 
 ---
 
@@ -103,12 +103,12 @@ appendicitis-risk-app/
 - Dropped the **12 features missing in more than 50% of training patients** (sparse ultrasound findings such as `Appendicolith`, `Target_Sign`, `Perfusion`) — cross-validation showed they add nothing; see [Missing data](#missing-data). This leaves **34 features**.
 - One scikit-learn `Pipeline`, fitted on the training split only:
 
-| Column group | Missing values | Encoding |
-|---|---|---|
-| Numeric (15) | Training median | — |
-| Yes/no, Sex (14) | Most frequent value | `no`=0, `yes`=1 / `female`=0, `male`=1 |
-| Ordered (4) | Most frequent value | Explicit order: urine tests `no < + < ++ < +++`, Peritonitis `no < local < generalized` |
-| Nominal: `Stool` | Most frequent value | One-hot |
+| Column group     | Missing values      | Encoding                                                                                |
+|------------------|---------------------|-----------------------------------------------------------------------------------------|
+| Numeric (15)     | Training median     | —                                                                                       |
+| Yes/no, Sex (14) | Most frequent value | `no`=0, `yes`=1 / `female`=0, `male`=1                                                  |
+| Ordered (4)      | Most frequent value | Explicit order: urine tests `no < + < ++ < +++`, Peritonitis `no < local < generalized` |
+| Nominal: `Stool` | Most frequent value | One-hot                                                                                 |
 
 - The app sends raw values (`"yes"`, `"local"`, `12.5`) and leaves unknowns as NaN; the saved pipeline does the rest, so training and the app always encode the same way.
 
@@ -121,10 +121,10 @@ appendicitis-risk-app/
 
 **Primary — stratified 5-fold cross-validation on the 624 training patients** (production model, 34 features; mean ± std across folds):
 
-| Metric | Value |
-|---|---|
-| ROC-AUC | **0.97 ± 0.02** |
-| Recall (Appendicitis) | **0.92 ± 0.02** |
+| Metric                   | Value           |
+|--------------------------|-----------------|
+| ROC-AUC                  | **0.97 ± 0.02** |
+| Recall (Appendicitis)    | **0.92 ± 0.02** |
 | Precision (Appendicitis) | **0.95 ± 0.02** |
 
 *Secondary — single held-out test split (156 patients):* accuracy 94%, ROC-AUC 0.98, recall 97%, precision 94% (3 missed appendicitis cases, 6 false alarms). A single split of this size can come out a little lucky, which is why the cross-validated numbers lead.
@@ -202,14 +202,14 @@ The repository is set up so Community Cloud finds everything: `requirements.txt`
 1. Go to **[share.streamlit.io](https://share.streamlit.io)** and sign in with GitHub.
 2. Click **Create app** → **"Yup, I have an app"** and fill in:
 
-| Field | Value |
-|---|---|
-| Repository | `bassel-hammad/appendicitis-risk-app` |
-| Branch | `main` |
-| Main file path | `appendicitis-risk-app/app/main.py` |
-| App URL | optional custom subdomain |
-| Advanced settings → Python version | **3.13** (Cloud's default is 3.12) |
-| Advanced settings → Secrets | leave empty |
+| Field                              | Value                                 |
+|------------------------------------|---------------------------------------|
+| Repository                         | `bassel-hammad/appendicitis-risk-app` |
+| Branch                             | `main`                                |
+| Main file path                     | `appendicitis-risk-app/app/main.py`   |
+| App URL                            | optional custom subdomain             |
+| Advanced settings → Python version | **3.13** (Cloud's default is 3.12)    |
+| Advanced settings → Secrets        | leave empty                           |
 
 3. Click **Deploy**. The first build installs the dependencies and takes a few minutes; later pushes to `main` redeploy automatically.
 
@@ -259,12 +259,12 @@ This notebook covers:
 
 > Parts 1 and 2 use the **34 production features**. An earlier run on all 46 features (before the [missing-data step](#missing-data)) is kept in `results/*_46.csv`; it gave the same ranking and ablation pattern.
 
-| Model | ROC-AUC | Recall | Precision |
-|---|---|---|---|
-| Logistic regression (scaled) | 0.949 ± 0.022 | 0.895 ± 0.041 | 0.902 ± 0.025 |
-| Random forest | 0.961 ± 0.019 | 0.914 ± 0.026 | 0.929 ± 0.029 |
+| Model                                 | ROC-AUC           | Recall            | Precision         |
+|---------------------------------------|-------------------|-------------------|-------------------|
+| Logistic regression (scaled)          | 0.949 ± 0.022     | 0.895 ± 0.041     | 0.902 ± 0.025     |
+| Random forest                         | 0.961 ± 0.019     | 0.914 ± 0.026     | 0.929 ± 0.029     |
 | **XGBoost + imputation (production)** | **0.967 ± 0.016** | **0.924 ± 0.023** | **0.947 ± 0.020** |
-| XGBoost, native NaN handling | 0.985 ± 0.009 | 0.951 ± 0.023 | 0.972 ± 0.022 |
+| XGBoost, native NaN handling          | 0.985 ± 0.009     | 0.951 ± 0.023     | 0.972 ± 0.022     |
 
 Mean ± std across folds; recall and precision for the appendicitis class at a 0.5 threshold.
 
@@ -276,12 +276,12 @@ Results are saved in `results/cv_summary.csv` (mean/std per model) and `results/
 
 Part 2 of the same notebook trains the production setup (XGBoost + imputation) on nested feature sets, each adding one block, scored on the same five folds.
 
-| Feature set | Columns | ROC-AUC | Recall |
-|---|---|---|---|
-| (1) Labs only (blood + urine) | 11 | 0.740 ± 0.052 | 0.759 ± 0.044 |
-| (2) + clinical signs, PAS, demographics | 29 | 0.785 ± 0.050 | 0.792 ± 0.031 |
-| (3) + Alvarado score (= all except ultrasound) | 30 | 0.789 ± 0.057 | 0.786 ± 0.034 |
-| (4) + ultrasound (= all production features) | 34 | **0.967 ± 0.016** | **0.924 ± 0.023** |
+| Feature set                                    | Columns | ROC-AUC           | Recall            |
+|------------------------------------------------|---------|-------------------|-------------------|
+| (1) Labs only (blood + urine)                  | 11      | 0.740 ± 0.052     | 0.759 ± 0.044     |
+| (2) + clinical signs, PAS, demographics        | 29      | 0.785 ± 0.050     | 0.792 ± 0.031     |
+| (3) + Alvarado score (= all except ultrasound) | 30      | 0.789 ± 0.057     | 0.786 ± 0.034     |
+| (4) + ultrasound (= all production features)   | 34      | **0.967 ± 0.016** | **0.924 ± 0.023** |
 
 Sets (1)–(3) contain no ultrasound columns, so they are identical to the 46-feature run; set (4) adds the 4 production ultrasound columns (`US_Performed`, `Appendix_on_US`, `Appendix_Diameter`, `Free_Fluids`).
 
@@ -296,11 +296,11 @@ Results are saved in `results/ablation_summary.csv` and `results/ablation_folds.
 
 Part 3 of the notebook looks at how much is missing per feature (`results/missing_by_feature.csv`) and tests "drop features above X% missing" rules on the same five folds:
 
-| Variant | Features | ROC-AUC | Recall | Precision | Removed |
-|---|---|---|---|---|---|
-| (a) All features | 46 | 0.970 ± 0.014 | 0.927 ± 0.018 | 0.953 ± 0.025 | — |
-| **(b) Drop > 50% missing (production)** | **34** | **0.967 ± 0.016** | **0.924 ± 0.023** | **0.947 ± 0.020** | 12 sparse ultrasound findings |
-| (c) Drop > 30% missing | 33 | 0.875 ± 0.042 | 0.854 ± 0.015 | 0.813 ± 0.039 | the same 12 + `Appendix_Diameter` |
+| Variant                                 | Features | ROC-AUC           | Recall            | Precision         | Removed                           |
+|-----------------------------------------|----------|-------------------|-------------------|-------------------|-----------------------------------|
+| (a) All features                        | 46       | 0.970 ± 0.014     | 0.927 ± 0.018     | 0.953 ± 0.025     | —                                 |
+| **(b) Drop > 50% missing (production)** | **34**   | **0.967 ± 0.016** | **0.924 ± 0.023** | **0.947 ± 0.020** | 12 sparse ultrasound findings     |
+| (c) Drop > 30% missing                  | 33       | 0.875 ± 0.042     | 0.854 ± 0.015     | 0.813 ± 0.039     | the same 12 + `Appendix_Diameter` |
 
 - **The 12 sparse findings add nothing** (−0.003 AUC, well within noise) **and were a source of bias.** They were 67–95% imputed, mostly with an *abnormal* finding — radiologists record a finding when it is present, so "yes" was the most frequent recorded value. In the model "yes" largely meant "not recorded", and 10 of the 12 were never asked on the form. Production now uses the **34-feature model (b)**. On the untouched test set it matches the 46-feature model: AUC 0.979 vs 0.982, with identical accuracy, recall and precision.
 - **A missing-% threshold doesn't know which features matter.** The 30% rule removes only one more column, `Appendix_Diameter`, and costs −0.094 AUC (worse in all 5 folds). The diameter is missing for a clinical reason (only measured when the appendix is seen) and is the strongest predictor.
