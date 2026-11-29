@@ -71,10 +71,11 @@ appendicitis-risk-app/
 │   └── model_evaluation.ipynb    # 5-fold CV: model comparison, feature-group ablation, missing data
 │
 ├── results/
-│   ├── cv_summary.csv            # Mean ± std per model
+│   ├── cv_summary.csv            # Mean ± std per model (34 production features)
 │   ├── cv_folds.csv              # Per-fold scores
-│   ├── ablation_summary.csv      # Mean ± std per feature set
+│   ├── ablation_summary.csv      # Mean ± std per feature set (34 production features)
 │   ├── ablation_folds.csv        # Per-fold ablation scores
+│   ├── *_46.csv                  # The same four files from the earlier 46-feature run
 │   ├── missing_by_feature.csv    # Missing % per feature, overall and by diagnosis
 │   ├── missing_threshold_summary.csv  # Mean ± std per missing-% threshold
 │   └── missing_threshold_folds.csv    # Per-fold threshold scores
@@ -114,7 +115,7 @@ appendicitis-risk-app/
 ### 2. Model
 - **Algorithm:** XGBoost Classifier
 - **Parameters:** 200 estimators, max depth 5, learning rate 0.05
-- **Why XGBoost:** beat logistic regression and random forest in all 5 cross-validation folds; the native-NaN variant was rejected because missingness was tied to the diagnosis (see [Model Evaluation](#-model-evaluation-cross-validation))
+- **Why XGBoost:** best average AUC, recall and precision of the candidates in cross-validation, winning 4 of 5 paired folds against both logistic regression and random forest (the margin over random forest is small); the native-NaN variant was rejected because missingness was tied to the diagnosis (see [Model Evaluation](#-model-evaluation-cross-validation))
 
 ### 3. Results
 
@@ -256,18 +257,18 @@ This notebook covers:
 
 `notebooks/model_evaluation.ipynb` compares four models with **stratified 5-fold cross-validation on the training split only** (the test set is untouched). Every model uses the same `build_pipeline()` as production and the same five folds.
 
-> Parts 1 and 2 below were run on all 46 features, before the [missing-data step](#missing-data) reduced production to 34. They are kept as they were run, since they document how the model was chosen.
+> Parts 1 and 2 use the **34 production features**. An earlier run on all 46 features (before the [missing-data step](#missing-data)) is kept in `results/*_46.csv`; it gave the same ranking and ablation pattern.
 
 | Model | ROC-AUC | Recall | Precision |
 |---|---|---|---|
-| Logistic regression (scaled) | 0.950 ± 0.023 | 0.886 ± 0.044 | 0.905 ± 0.027 |
-| Random forest | 0.962 ± 0.017 | 0.911 ± 0.020 | 0.934 ± 0.015 |
-| **XGBoost + imputation (chosen)** | **0.970 ± 0.014** | **0.927 ± 0.018** | **0.953 ± 0.025** |
-| XGBoost, native NaN handling | 0.985 ± 0.008 | 0.951 ± 0.023 | 0.975 ± 0.020 |
+| Logistic regression (scaled) | 0.949 ± 0.022 | 0.895 ± 0.041 | 0.902 ± 0.025 |
+| Random forest | 0.961 ± 0.019 | 0.914 ± 0.026 | 0.929 ± 0.029 |
+| **XGBoost + imputation (production)** | **0.967 ± 0.016** | **0.924 ± 0.023** | **0.947 ± 0.020** |
+| XGBoost, native NaN handling | 0.985 ± 0.009 | 0.951 ± 0.023 | 0.972 ± 0.022 |
 
 Mean ± std across folds; recall and precision for the appendicitis class at a 0.5 threshold.
 
-**Why production stays on XGBoost + imputation:** the native-NaN variant scores higher, but in this dataset *whether a value is missing* is tied to the diagnosis (e.g. `Ipsilateral_Rebound_Tenderness` is never missing for non-appendicitis patients but missing for 35% of appendicitis patients) — a recording artifact that won't hold in the app, where a blank means "not asked". XGBoost beats random forest in all 5 paired folds, and logistic regression in all 5.
+**Why production stays on XGBoost + imputation:** the native-NaN variant scores higher (+0.017 AUC), but in this dataset *whether a value is missing* is tied to the diagnosis (e.g. `Ipsilateral_Rebound_Tenderness` is almost never missing for non-appendicitis patients but missing for 35% of appendicitis patients) — a recording artifact that won't hold in the app, where a blank means "not asked". The gap did not shrink when the 12 sparse columns were dropped, so it comes from columns production still uses. In paired folds, XGBoost beats logistic regression in 4 of 5 (+0.018 AUC) and random forest in 4 of 5 (+0.006 AUC — smaller than one fold's std, so XGBoost is only slightly ahead of random forest).
 
 Results are saved in `results/cv_summary.csv` (mean/std per model) and `results/cv_folds.csv` (per-fold scores).
 
@@ -280,9 +281,11 @@ Part 2 of the same notebook trains the production setup (XGBoost + imputation) o
 | (1) Labs only (blood + urine) | 11 | 0.740 ± 0.052 | 0.759 ± 0.044 |
 | (2) + clinical signs, PAS, demographics | 29 | 0.785 ± 0.050 | 0.792 ± 0.031 |
 | (3) + Alvarado score (= all except ultrasound) | 30 | 0.789 ± 0.057 | 0.786 ± 0.034 |
-| (4) + ultrasound (= all features) | 46 | **0.970 ± 0.014** | **0.927 ± 0.018** |
+| (4) + ultrasound (= all production features) | 34 | **0.967 ± 0.016** | **0.924 ± 0.023** |
 
-- **Ultrasound carries most of the signal:** +0.18 AUC, better in all 5 folds. Without it the model misses about 1 in 5 appendicitis cases. Part of this may be incorporation bias (ultrasound likely informed some diagnoses), so treat it as an upper bound.
+Sets (1)–(3) contain no ultrasound columns, so they are identical to the 46-feature run; set (4) adds the 4 production ultrasound columns (`US_Performed`, `Appendix_on_US`, `Appendix_Diameter`, `Free_Fluids`).
+
+- **Ultrasound carries most of the signal:** +0.18 AUC, better in all 5 folds — the same as with all 16 ultrasound columns, so these 4 carry essentially all of it. Without it the model misses about 1 in 5 appendicitis cases. Part of this may be incorporation bias (ultrasound likely informed some diagnoses), so treat it as an upper bound.
 - **Alvarado adds nothing** (+0.004 ± 0.010 AUC) once its eight ingredients are already features.
 - **Labs alone are not enough** (0.74 AUC): CRP and white cell count rise with almost any inflammation.
 - **Takeaway:** the model is a decision-support layer *on top of* ultrasound, not a replacement. For a patient without ultrasound, the production model imputes "typical" ultrasound findings, which look like appendicitis — a dedicated no-ultrasound model (set 3) would be the honest choice there.
