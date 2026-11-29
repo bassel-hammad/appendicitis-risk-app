@@ -313,6 +313,18 @@ Results are saved in `results/missing_threshold_summary.csv` and `results/missin
 ## 🧭 Next Steps
 
 - **Calibration and threshold selection.** The app shows a probability and maps it to Low / Moderate / High / Critical with hand-picked cut-offs (0.30 / 0.60 / 0.85). Next: use out-of-fold predictions from the same 5 folds to draw a reliability diagram and compute the Brier score, then choose cut-offs from clinical targets — e.g. ≥ 99% recall above "Low" (a rule-out band) and ≥ 95% recall for "High or above" — and report the resulting recall and precision at each cut-off, with one final check on the untouched test set.
+
+  **First look (analysis only; the app is unchanged):** out-of-fold predictions of the production model for the 624 training patients (370 appendicitis, 254 healthy), from `notebooks/model_evaluation.ipynb`, Part 4 (`results/threshold_table.csv`):
+
+  | Threshold               | Recall | Precision | Missed per 100 appendicitis | False alarms per 100 healthy |
+  |-------------------------|--------|-----------|-----------------------------|------------------------------|
+  | 0.5 (used so far)       | 0.924  | 0.947     | 7.6                         | 7.5                          |
+  | 0.4                     | 0.927  | 0.930     | 7.3                         | 10.2                         |
+  | 0.3 (app's Low cut-off) | 0.941  | 0.909     | 5.9                         | 13.8                         |
+  | 0.2                     | 0.946  | 0.864     | 5.4                         | 21.7                         |
+  | 0.186 (95% recall)      | 0.951  | 0.861     | 4.9                         | 22.4                         |
+
+  Lowering the threshold from 0.5 to 0.186 catches 10 more of 370 cases but adds 38 false alarms — most missed cases score below 10%, so a lower cut-off can't reach them. At the app's 0.30 boundary, 22 of 370 appendicitis patients (5.9%) would be shown as **Low**, so Low is not a safe rule-out. The 95% row is chosen on the same predictions, so its recall is optimistic.
 - **Lab-only model.** The ablation shows the full model relies on ultrasound; where imaging isn't available, the production model fills in "typical" ultrasound findings, which look like appendicitis. A dedicated reduced-input model (labs only, or everything except ultrasound) would give an honest estimate in that setting — at a known cost (0.74 and 0.79 AUC in cross-validation), so it would suit triage ("who needs imaging?") rather than diagnosis.
 - **External validation.** All data comes from a single children's hospital in Regensburg, Germany. Before any clinical use, the model should be tested on patients from another hospital and a later time period, where referral patterns, ultrasound practice and how missing values are recorded may differ.
 - **Warning for sparse records.** Blank values are filled with the training median / most frequent value, i.e. the "typical" training patient — who has appendicitis. A completely empty record therefore scores **Critical (88.5%)**. This comes from the core columns (a blank "appendix seen on ultrasound" becomes "yes", a blank diameter becomes the median 7.65 mm), so dropping the sparse findings did not fix it. The app should count how many inputs were left blank and show a "too much missing data — interpret with caution" warning above a threshold, instead of presenting the score as if it were fully informed.
