@@ -37,6 +37,7 @@ with st.form("patient_form"):
     with col8:
         peritonitis    = st.selectbox("Peritonitis", ["no", "local", "generalized"])
         rebound        = st.selectbox("Ipsilateral Rebound Tenderness", ["no", "yes"])
+        contra_rebound = st.selectbox("Contralateral Rebound Tenderness", ["no", "yes"])
         psoas          = st.selectbox("Psoas Sign", ["no", "yes"])
 
     st.divider()
@@ -75,8 +76,8 @@ if submitted:
     # Model features this form does not ask for are simply left out: the
     # predictor fills them in as NaN, and the pipeline imputes them with
     # the training median / most frequent value. Those are:
-    #   Contralateral_Rebound_Tenderness, Ketones_in_Urine, RBC_in_Urine,
-    #   WBC_in_Urine, Dysuria, Stool
+    #   Ketones_in_Urine, RBC_in_Urine, WBC_in_Urine, Dysuria, Stool
+    # (all contribute little to the model; see mean |SHAP| ranks)
     input_dict = {
         "Age"                             : age,
         "BMI"                             : bmi,
@@ -104,6 +105,7 @@ if submitted:
         "Peritonitis"                     : peritonitis,
         "Psoas_Sign"                      : psoas,
         "Ipsilateral_Rebound_Tenderness"  : rebound,
+        "Contralateral_Rebound_Tenderness": contra_rebound,
         "US_Performed"                    : us_performed,
         "Free_Fluids"                     : free_fluids,
     }
